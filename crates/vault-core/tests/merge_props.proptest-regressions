@@ -1,0 +1,15 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 181358d26e4f9f05d26afa70712c3f1b5fc0d2a5da46e458a8a252e35c27255e # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc d645fdfafc66e4e42c211ac57aa5dbf56a9706587641b0c9e8bec4b6be1faadb # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc d079980325b2ba5c912737afacacbf86c9d7a4fb9cc5f2da8699be8d7602aab0 # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc b1dc5d1ac95048db54ca26d2bb74f8cadaa383165006aac4386cec2ad301b57e # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc 9a7a898772ae7d562ebcf9ce5468e144de71e82b0e3d9d9deed2b509eda24558 # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, c = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc f5ec6d409d2a89b556d439a7ea40a22a94811e05a88947d0a1fabfd23c98a24a # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc 23c5e34d48518b46e95197bf31cc1f0e5ce1f122e9568fe481dd8def43427942 # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, c = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc 52d635c573b8b243bfbdf687f5db960308ccbd0ab711def8bf925b7362a407c0 # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }, c = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 0, tombstones: 0, .. }
+cc fc514a560f532694cb07ad803f9161078497619145ab55b9bc42109937acaebf # shrinks to a = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 1, tombstones: 0, .. }, b = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 1, tombstones: 0, .. }, c = Vault { vault_id: 00000000-0000-0000-0000-000000000abc, entries: 1, tombstones: 0, .. }

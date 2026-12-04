@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "vault_id": "b5c0c82a-9e57-4d21-a811-98763f79c4c3",
+  "entries": {
+    "d64c3851-edb8-4365-a24e-a99affa40c92": {
+      "id": "d64c3851-edb8-4365-a24e-a99affa40c92",
+      "kind": "login",
+      "title": "Example Mail",
+      "username": "alice@example.com",
+      "password": "second-password",
+      "urls": [
+        "https://mail.example.com"
+      ],
+      "notes": "multi\nline – unicode ✓",
+      "totp": {
+        "secret": "JBSWY3DPEHPK3PXP",
+        "digits": 6,
+        "period": 30,
+        "algorithm": "SHA1"
+      },
+      "tags": [
+        "work"
+      ],
+      "favorite": true,
+      "custom_fields": [
+        {
+          "name": "PIN",
+          "value": "1234",
+          "hidden": true
+        }
+      ],
+      "password_history": [
+        {
+          "password": "first-password",
+          "replaced_at": 1796378416039
+        }
+      ],
+      "created_at": 1796378416038,
+      "modified_at": 1796378416039,
+      "modified_by": "golden"
+    }
+  },
+  "tombstones": {
+    "2d631fa7-afa2-4654-b310-75c861750138": {
+      "id": "2d631fa7-afa2-4654-b310-75c861750138",
+      "deleted_at": 1796378416039,
+      "deleted_by": "golden"
+    }
+  },
+  "settings": {
+    "tombstone_retention_days": 365,
+    "settings_modified_at": 0
+  }
+}

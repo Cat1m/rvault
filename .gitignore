@@ -1,0 +1,5 @@
+/target
+*.rvault.lock
+/crates/vault-core/fuzz/target
+/crates/vault-core/fuzz/corpus
+/crates/vault-core/fuzz/artifacts

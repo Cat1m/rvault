@@ -1,0 +1,510 @@
+//! `UnlockedVault`: an open vault file plus its key, with the save protocol of DESIGN.md §6.4.
+
+use std::fs::{self, OpenOptions};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+use zeroize::Zeroizing;
+
+use crate::atomic::write_atomic;
+use crate::backup::{self, BackupPolicy};
+use crate::clock::now_ms;
+use crate::crypto::{self, VaultKey};
+use crate::header::{Header, KdfParams};
+use crate::model::{DeviceId, Entry, EntryDraft, EntryPatch, Vault};
+use crate::search::{self, EntrySummary, Filter};
+use crate::{Error, Result, Secret, merge};
+
+/// How to unlock a vault file.
+#[derive(Debug, Clone, Copy)]
+pub enum Credential<'a> {
+    Password(&'a Secret),
+    Key(&'a VaultKey),
+}
+
+/// Local, per-device settings that are not stored in the vault.
+#[derive(Debug, Clone)]
+pub struct Options {
+    /// Root for backups; `None` = [`backup::default_root`]. Must be outside the sync folder.
+    pub backup_root: Option<PathBuf>,
+    pub backup_policy: BackupPolicy,
+    /// File name patterns of sync-conflict copies. `{stem}` is the vault file stem, `*` any text.
+    pub conflict_patterns: Vec<String>,
+    /// How long `save` waits for another process holding the file lock.
+    pub lock_timeout: Duration,
+}
+
+/// Dropbox / Google Drive / iCloud ("vault (…).rvault", "vault 2.rvault"),
+/// Syncthing ("vault.sync-conflict-….rvault"), OneDrive ("vault-DESKTOP-ABC.rvault").
+pub const DEFAULT_CONFLICT_PATTERNS: [&str; 3] = [
+    "{stem} *.rvault",
+    "{stem}.sync-conflict-*.rvault",
+    "{stem}-*.rvault",
+];
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            backup_root: None,
+            backup_policy: BackupPolicy::default(),
+            conflict_patterns: DEFAULT_CONFLICT_PATTERNS
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
+            lock_timeout: Duration::from_secs(2),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SaveReport {
+    /// The file had been changed by another device since we last read it and was merged in.
+    pub merged_from_disk: bool,
+    /// Number of entries/tombstones that the merge from disk changed in our copy.
+    pub entries_changed: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MergeReport {
+    pub entries_changed: usize,
+}
+
+pub struct UnlockedVault {
+    path: PathBuf,
+    vault: Vault,
+    vk: VaultKey,
+    header: Header,
+    /// SHA-256 of the file as we last read or wrote it.
+    known_hash: Option<[u8; 32]>,
+    /// This device changed the password/KDF and has not saved yet: keep our header on merge.
+    header_dirty: bool,
+    device: DeviceId,
+    opts: Options,
+}
+
+impl std::fmt::Debug for UnlockedVault {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("UnlockedVault")
+            .field("path", &self.path)
+            .field("vault", &self.vault)
+            .finish_non_exhaustive()
+    }
+}
+
+fn sha256(b: &[u8]) -> [u8; 32] {
+    Sha256::digest(b).into()
+}
+
+fn decode_vault(plaintext: &[u8]) -> Result<Vault> {
+    Ok(serde_json::from_slice(plaintext)?)
+}
+
+impl UnlockedVault {
+    /// Creates a new vault file. Fails if `path` already exists.
+    pub fn create(
+        path: &Path,
+        password: &Secret,
+        kdf: KdfParams,
+        device: DeviceId,
+        opts: Options,
+    ) -> Result<Self> {
+        if path.exists() {
+            return Err(Error::InvalidInput(format!(
+                "{} already exists",
+                path.display()
+            )));
+        }
+        let vk = VaultKey::generate();
+        let header = crypto::new_header(password.expose().as_bytes(), kdf, &vk)?;
+        let mut v = Self {
+            path: path.to_path_buf(),
+            vault: Vault::new(),
+            vk,
+            header,
+            known_hash: None,
+            header_dirty: false,
+            device,
+            opts,
+        };
+        v.save()?;
+        Ok(v)
+    }
+
+    pub fn open(
+        path: &Path,
+        cred: Credential<'_>,
+        device: DeviceId,
+        opts: Options,
+    ) -> Result<Self> {
+        let bytes = fs::read(path)?;
+        let (header, vk, plaintext) = match cred {
+            Credential::Password(pw) => crypto::open_with_password(&bytes, pw.expose().as_bytes())?,
+            Credential::Key(k) => {
+                let (h, pt) = crypto::open_with_key(&bytes, k)?;
+                (h, k.clone(), pt)
+            }
+        };
+        Ok(Self {
+            path: path.to_path_buf(),
+            vault: decode_vault(&plaintext)?,
+            vk,
+            header,
+            known_hash: Some(sha256(&bytes)),
+            header_dirty: false,
+            device,
+            opts,
+        })
+    }
+
+    /// The vault key, for storing in the OS keychain behind biometrics.
+    pub fn vault_key(&self) -> &VaultKey {
+        &self.vk
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn vault(&self) -> &Vault {
+        &self.vault
+    }
+
+    pub fn list(&self, filter: &Filter) -> Vec<EntrySummary> {
+        search::list(&self.vault, filter)
+    }
+
+    pub fn get(&self, id: Uuid) -> Option<&Entry> {
+        self.vault.entries.get(&id)
+    }
+
+    pub fn add(&mut self, draft: EntryDraft) -> Uuid {
+        self.vault.add(draft, &self.device, now_ms())
+    }
+
+    pub fn update(&mut self, id: Uuid, patch: EntryPatch) -> Result<()> {
+        self.vault.update(id, patch, &self.device, now_ms())
+    }
+
+    pub fn delete(&mut self, id: Uuid) -> Result<()> {
+        self.vault.delete(id, &self.device, now_ms())
+    }
+
+    fn lock_path(&self) -> PathBuf {
+        let mut name = self.path.file_name().unwrap_or_default().to_os_string();
+        name.push(".lock");
+        self.path.with_file_name(name)
+    }
+
+    /// Saves following DESIGN.md §6.4: lock, merge in changes another device made on disk,
+    /// compact, back up the old file, write atomically with verification.
+    pub fn save(&mut self) -> Result<SaveReport> {
+        let lock_file = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(self.lock_path())?;
+        let mut lock = fd_lock::RwLock::new(lock_file);
+        let deadline = Instant::now() + self.opts.lock_timeout;
+        let _guard = loop {
+            match lock.try_write() {
+                Ok(g) => break g,
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+                {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Err(Error::Locked),
+                Err(e) => return Err(e.into()),
+            }
+        };
+
+        let on_disk = match fs::read(&self.path) {
+            Ok(b) => Some(b),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => return Err(e.into()),
+        };
+        let mut report = SaveReport {
+            merged_from_disk: false,
+            entries_changed: 0,
+        };
+        if let Some(disk) = &on_disk
+            && Some(sha256(disk)) != self.known_hash
+        {
+            report.entries_changed = self.merge_bytes(disk)?;
+            report.merged_from_disk = true;
+        }
+
+        let now = now_ms();
+        self.vault.compact(now);
+        if let Some(disk) = &on_disk {
+            backup::store(&self.backup_dir()?, disk, now, self.opts.backup_policy)?;
+        }
+
+        let json = Zeroizing::new(serde_json::to_vec(&self.vault)?);
+        let mut header = self.header.clone();
+        let file = crypto::seal(&mut header, &self.vk, &json)?;
+        let vk = &self.vk;
+        write_atomic(&self.path, &file, |back| {
+            let (_, pt) = crypto::open_with_key(back, vk)?;
+            if pt[..] == json[..] {
+                Ok(())
+            } else {
+                Err(Error::WrongPasswordOrCorrupted)
+            }
+        })?;
+        self.header = header;
+        self.header_dirty = false;
+        self.known_hash = Some(sha256(&file));
+        Ok(report)
+    }
+
+    /// Merges a file of the same vault (encrypted with our key) into memory. Adopts its header
+    /// unless we changed the password ourselves, so a password change made on another device
+    /// is not reverted by our next save.
+    fn merge_bytes(&mut self, bytes: &[u8]) -> Result<usize> {
+        let (disk_header, plaintext) = crypto::open_with_key(bytes, &self.vk)?;
+        let other = decode_vault(&plaintext)?;
+        let changed = self.merge_vault(&other)?;
+        if !self.header_dirty {
+            self.header = disk_header;
+        }
+        Ok(changed)
+    }
+
+    fn merge_vault(&mut self, other: &Vault) -> Result<usize> {
+        let merged = merge(&self.vault, other)?;
+        let changed = count_changes(&self.vault, &merged);
+        self.vault = merged;
+        Ok(changed)
+    }
+
+    /// Picks up changes another device wrote, without writing anything.
+    pub fn reload(&mut self) -> Result<()> {
+        let bytes = fs::read(&self.path)?;
+        let hash = sha256(&bytes);
+        if Some(hash) != self.known_hash {
+            self.merge_bytes(&bytes)?;
+            self.known_hash = Some(hash);
+        }
+        Ok(())
+    }
+
+    /// Merges another copy of this vault (e.g. a sync-conflict file) into memory.
+    /// The other file is not modified or deleted. Call [`save`](Self::save) to persist.
+    pub fn merge_file(&mut self, other: &Path, cred: Credential<'_>) -> Result<MergeReport> {
+        let bytes = fs::read(other)?;
+        let plaintext = match cred {
+            Credential::Password(pw) => {
+                crypto::open_with_password(&bytes, pw.expose().as_bytes())?.2
+            }
+            Credential::Key(k) => crypto::open_with_key(&bytes, k)?.1,
+        };
+        let changed = self.merge_vault(&decode_vault(&plaintext)?)?;
+        Ok(MergeReport {
+            entries_changed: changed,
+        })
+    }
+
+    /// Files next to the vault that look like sync-conflict copies of it and decrypt with our key
+    /// to the same `vault_id`.
+    pub fn find_conflict_copies(&self) -> Result<Vec<PathBuf>> {
+        let dir = match self.path.parent() {
+            Some(d) if !d.as_os_str().is_empty() => d.to_path_buf(),
+            _ => PathBuf::from("."),
+        };
+        let stem = self
+            .path
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned();
+        let own = self.path.file_name().unwrap_or_default().to_os_string();
+        let patterns: Vec<String> = self
+            .opts
+            .conflict_patterns
+            .iter()
+            .map(|p| p.replace("{stem}", &stem).to_lowercase())
+            .collect();
+        let mut out = Vec::new();
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = entry.file_name();
+            if name == own || !entry.file_type()?.is_file() {
+                continue;
+            }
+            let lower = name.to_string_lossy().to_lowercase();
+            if !patterns.iter().any(|p| glob_match(p, &lower)) {
+                continue;
+            }
+            let Ok(bytes) = fs::read(entry.path()) else {
+                continue;
+            };
+            let same_vault = crypto::open_with_key(&bytes, &self.vk)
+                .ok()
+                .and_then(|(_, pt)| decode_vault(&pt).ok())
+                .is_some_and(|v| v.vault_id == self.vault.vault_id);
+            if same_vault {
+                out.push(entry.path());
+            }
+        }
+        out.sort();
+        Ok(out)
+    }
+
+    /// Rewraps the vault key under a new password (and optionally new KDF params), then saves.
+    /// The body key does not change, so other devices holding the key keep working.
+    pub fn change_password(&mut self, new: &Secret, kdf: Option<KdfParams>) -> Result<SaveReport> {
+        let kdf = kdf.unwrap_or(self.header.kdf);
+        self.header = crypto::new_header(new.expose().as_bytes(), kdf, &self.vk)?;
+        self.header_dirty = true;
+        self.save()
+    }
+
+    pub fn backup_dir(&self) -> Result<PathBuf> {
+        let root = match &self.opts.backup_root {
+            Some(r) => r.clone(),
+            None => backup::default_root()
+                .ok_or_else(|| Error::InvalidInput("no home directory for backups".into()))?,
+        };
+        Ok(backup::vault_dir(&root, self.vault.vault_id))
+    }
+
+    /// Replaces the vault file with a backup (after backing up the current file).
+    /// The backup must belong to this vault. Other devices' newer edits will merge back in on
+    /// their next save: restoring is not a way to make other devices forget data.
+    pub fn restore_backup(&mut self, backup_file: &Path) -> Result<()> {
+        let bytes = fs::read(backup_file)?;
+        let (header, plaintext) = crypto::open_with_key(&bytes, &self.vk)?;
+        let restored = decode_vault(&plaintext)?;
+        if restored.vault_id != self.vault.vault_id {
+            return Err(Error::VaultMismatch);
+        }
+        if let Ok(current) = fs::read(&self.path) {
+            backup::store(
+                &self.backup_dir()?,
+                &current,
+                now_ms(),
+                self.opts.backup_policy,
+            )?;
+        }
+        let vk = &self.vk;
+        write_atomic(&self.path, &bytes, |back| {
+            crypto::open_with_key(back, vk).map(|_| ())
+        })?;
+        self.vault = restored;
+        self.header = header;
+        self.header_dirty = false;
+        self.known_hash = Some(sha256(&bytes));
+        Ok(())
+    }
+}
+
+fn count_changes(before: &Vault, after: &Vault) -> usize {
+    let ids: std::collections::BTreeSet<_> = [before, after]
+        .iter()
+        .flat_map(|v| v.entries.keys().chain(v.tombstones.keys()))
+        .copied()
+        .collect();
+    ids.into_iter()
+        .filter(|id| {
+            before.entries.get(id) != after.entries.get(id)
+                || before.tombstones.get(id) != after.tombstones.get(id)
+        })
+        .count()
+}
+
+/// Minimal glob: `*` matches any run of characters (including none); everything else literal.
+fn glob_match(pattern: &str, text: &str) -> bool {
+    let (p, t): (Vec<char>, Vec<char>) = (pattern.chars().collect(), text.chars().collect());
+    let (mut pi, mut ti, mut star, mut mark) = (0, 0, None, 0);
+    while ti < t.len() {
+        if pi < p.len() && p[pi] != '*' && p[pi] == t[ti] {
+            pi += 1;
+            ti += 1;
+        } else if pi < p.len() && p[pi] == '*' {
+            star = Some(pi);
+            mark = ti;
+            pi += 1;
+        } else if let Some(s) = star {
+            pi = s + 1;
+            mark += 1;
+            ti = mark;
+        } else {
+            return false;
+        }
+    }
+    p[pi..].iter().all(|c| *c == '*')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::atomic::{FAIL_AT, Step};
+
+    #[test]
+    fn glob_matches_real_sync_conflict_names() {
+        let pats: Vec<String> = DEFAULT_CONFLICT_PATTERNS
+            .iter()
+            .map(|p| p.replace("{stem}", "vault"))
+            .collect();
+        for name in [
+            "vault (alice's conflicted copy 2026-12-04).rvault",
+            "vault (1).rvault",
+            "vault 2.rvault",
+            "vault.sync-conflict-20261204-120000-abcdefg.rvault",
+            "vault-desktop-abc123.rvault",
+        ] {
+            assert!(pats.iter().any(|p| glob_match(p, name)), "{name}");
+        }
+        for name in [
+            "vault.rvault",
+            "myvault (1).rvault",
+            "vault (1).txt",
+            ".vault.rvault.tmp-1234",
+        ] {
+            assert!(!pats.iter().any(|p| glob_match(p, name)), "{name}");
+        }
+    }
+
+    /// A failure while writing must leave the previous file readable and unchanged.
+    #[test]
+    fn failed_save_keeps_previous_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let opts = Options {
+            backup_root: Some(dir.path().join("bk")),
+            ..Default::default()
+        };
+        let path = dir.path().join("vault.rvault");
+        let pw = Secret::new("pw");
+        let mut v = UnlockedVault::create(
+            &path,
+            &pw,
+            KdfParams::TEST,
+            DeviceId("d".into()),
+            opts.clone(),
+        )
+        .unwrap();
+        v.add(EntryDraft {
+            title: "kept".into(),
+            ..Default::default()
+        });
+        v.save().unwrap();
+        let before = fs::read(&path).unwrap();
+
+        v.add(EntryDraft {
+            title: "lost".into(),
+            ..Default::default()
+        });
+        FAIL_AT.with(|f| f.set(Some(Step::Rename)));
+        let r = v.save();
+        FAIL_AT.with(|f| f.set(None));
+        assert!(r.is_err());
+        assert_eq!(fs::read(&path).unwrap(), before);
+        let reopened =
+            UnlockedVault::open(&path, Credential::Password(&pw), DeviceId("d".into()), opts)
+                .unwrap();
+        assert_eq!(reopened.vault().entries.len(), 1);
+    }
+}
