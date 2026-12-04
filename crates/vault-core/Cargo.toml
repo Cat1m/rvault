@@ -23,15 +23,9 @@ uuid = { version = "1.29.3", features = ["v4", "serde"] }
 zeroize = "1.9.2"
 
 [dev-dependencies]
-# Self-dependency turns on `test-params` only for test builds (fast Argon2).
-vault-core = { path = ".", features = ["test-params"] }
 proptest = "1.12.0"
 tempfile = "3.27.0"
 fd-lock = "4"
-
-[features]
-# Lowers the minimum accepted Argon2 parameters so tests run fast. Never enable in release builds.
-test-params = []
 
 [lints]
 workspace = true

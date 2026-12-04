@@ -167,6 +167,11 @@ impl UnlockedVault {
         &self.path
     }
 
+    /// Argon2id parameters of the current header.
+    pub fn kdf_params(&self) -> KdfParams {
+        self.header.kdf
+    }
+
     pub fn vault(&self) -> &Vault {
         &self.vault
     }

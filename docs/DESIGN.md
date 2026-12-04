@@ -64,15 +64,15 @@ Nguyên tắc:
 | KDF | `argon2` (Argon2id) |
 | AEAD | `chacha20poly1305` (`XChaCha20Poly1305`) |
 | Ngẫu nhiên | `rand` + `rand::rngs::OsRng` (hoặc `getrandom`) |
-| Bí mật trong RAM | `zeroize`, `secrecy` |
+| Bí mật trong RAM | `zeroize`, `secrecy` (thực tế: chỉ `zeroize`, xem A.7) |
 | Serialize | `serde`, `serde_json` |
 | UUID | `uuid` (v4) |
 | Lỗi | `thiserror` (core), `anyhow` (cli) |
 | Khoá file | `fd-lock` |
 | TOTP | `totp-rs` (hoặc tự cài HMAC theo RFC 6238 dùng `hmac` + `sha1`/`sha2`) |
 | Base32 | `data-encoding` |
-| CLI | `clap` (derive), `rpassword`, `arboard`, `directories`, `toml` |
-| Test | `proptest`, `tempfile`, `cargo-fuzz` |
+| CLI | `clap` (derive), `rpassword`, `arboard`, `directories`, `toml`, `zxcvbn` (độ mạnh master password) |
+| Test | `proptest`, `tempfile`, `cargo-fuzz`, `assert_cmd` + `predicates` (test CLI) |
 
 ---
 
@@ -413,7 +413,7 @@ Quy tắc:
 - **Property test (proptest) cho `merge`:** giao hoán, kết hợp, luỹ đẳng; không mất entry nào trừ khi có tombstone mới hơn; password bản thua luôn nằm trong history.
 - **Kịch bản sync:** 2 “thiết bị” cùng mở 1 file, mỗi bên sửa/xoá khác nhau, lưu lần lượt ⇒ kết quả = merge kỳ vọng.
 - **Atomic write:** mô phỏng lỗi giữa chừng (inject lỗi ở từng bước) ⇒ file gốc nguyên vẹn.
-- **Golden test vectors:** `test-vectors/v1/*.rvault` + password + JSON kỳ vọng; giữ vĩnh viễn để đảm bảo phiên bản mới đọc được file cũ. (Tham số KDF thấp cho test nhanh, đặt qua feature `test-params`, không bao giờ dùng ở release.)
+- **Golden test vectors:** `test-vectors/v1/*.rvault` + password + JSON kỳ vọng; giữ vĩnh viễn để đảm bảo phiên bản mới đọc được file cũ. (Tham số KDF cho test: xem phụ lục A.9.)
 - **Fuzz (`cargo-fuzz`):** parser header và hàm open với input ngẫu nhiên — không panic.
 - **Generator:** kiểm tra phân phối không bias (chi-square thô), luôn thoả `min_each_class`.
 - **TOTP:** test vector RFC 6238.
@@ -463,4 +463,26 @@ Các điểm dưới đây lấp chỗ trống hoặc sửa chỗ mâu thuẫn m
 
 **A.8 API.** `create`/`open` nhận thêm `Options` (thư mục backup, chính sách backup, pattern conflict, thời gian chờ lock) và `open` nhận `Credential::{Password, Key}` thay cho hai hàm `open`/`open_with_key`. Thêm lỗi `InvalidInput(String)` cho tham số người dùng sai (generator, otpauth URI). `change_password` lưu luôn và trả `SaveReport`. Có thêm `restore_backup`.
 
-**A.9 Golden vectors** dùng tham số KDF nhỏ nhất mà bản release chấp nhận (`m=19456, t=1, p=1`), nên chúng kiểm tra đúng định dạng thật. Feature `test-params` (hạ sàn `m` xuống 8 KiB) chỉ bật cho build test qua self-dev-dependency, không bao giờ có trong build thường.
+**A.9 Tham số KDF cho test (sửa 2026-12-04, M2).** Golden vectors và integration test dùng `KdfParams::MIN` (`m=19456, t=1, p=1`), tham số nhỏ nhất bản release chấp nhận. Sàn thấp hơn (8 KiB) chỉ có trong unit test của chính `vault-core` qua `cfg(test)`. Feature `test-params` ban đầu (bật bằng self-dev-dependency) đã bị **bỏ**: khi chạy `cargo test --workspace`, cargo hợp nhất feature nên binary `rvault` bản debug cũng nhận tham số KDF siêu rẻ. Test `release_kdf_floor_applies_outside_unit_tests` giữ quy tắc này. Argon2 được build với `opt-level = 3` ngay cả ở profile dev để test vẫn nhanh.
+
+**A.10 MSRV = Rust 1.88** (code dùng let-chains). Trước đó khai báo nhầm 1.85, khiến resolver không chịu nâng `time` lên bản vá RUSTSEC-2026-0009.
+
+## Phụ lục B — Làm rõ khi triển khai M2 (CLI, 2026-12-04)
+
+**B.1 Độ mạnh master password** (`init`, `passwd`) dùng zxcvbn: điểm 0–1 bị từ chối trừ khi `--allow-weak`; điểm 2 hỏi xác nhận; 3–4 chấp nhận. Tên file vault được coi là từ dễ đoán.
+
+**B.2 Không bí mật nào đi qua argv.** `edit --set` chỉ nhận `title, username, urls, tags, favorite`; `password`, `notes`, `totp` bị từ chối (sẽ nằm trong shell history). `add` có thêm `--totp-prompt` bên cạnh `--totp URI` của spec vì URI chứa secret TOTP.
+
+**B.3 `edit` tương tác** hỏi từng trường theo thứ tự title, username, urls, tags, favorite, password (keep/generate/type/remove), notes (keep/replace/clear), totp (keep/set/remove). Enter giữ giá trị. Không đổi gì ⇒ không lưu. Trường tuỳ chỉnh chưa sửa được ở M2.
+
+**B.4 Nhập liệu khi stdin không phải terminal:** mọi câu trả lời là dòng tiếp theo của stdin; với `--password-stdin` mỗi bí mật cũng là một dòng. Menu chọn khi query mơ hồ không bao giờ tự trả lời ⇒ lỗi kèm danh sách (exit 5).
+
+**B.5 Clipboard:** process con `rvault __clip --secs N` (ẩn) nhận bí mật qua stdin, tự đặt clipboard (giữ quyền sở hữu trên Linux), báo `ok`, chờ N giây rồi xoá nếu nội dung vẫn là bí mật. Windows: `DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP`; Unix: process group riêng.
+
+**B.6 Exit code:** 0 ok, 1 lỗi khác, 2 sai cú pháp, 3 `WrongPasswordOrCorrupted`, 4 `Locked`, 5 không tìm thấy hoặc mơ hồ.
+
+**B.7 `add` không có `--gen`/`--prompt-password`** ⇒ entry không có mật khẩu (dùng cho ghi chú). Khi `--gen` và stdout là terminal, mật khẩu vừa sinh được copy luôn.
+
+**B.8 Windows PowerShell 5.1** với `$OutputEncoding` UTF-8 chèn BOM vào đầu dữ liệu pipe ⇒ CLI bỏ U+FEFF ở đầu mỗi dòng đọc từ stdin. **Không có console** (không terminal nào, hoặc mintty) ⇒ báo lỗi ngay thay vì để `rpassword` chờ mãi.
+
+**B.9 `rvault shell`** hoãn lại (quyết định 2026-12-04). `import`/`export` thuộc M4.

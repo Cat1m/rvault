@@ -37,7 +37,7 @@ fn golden_vectors_open_and_match_expected_json() {
         let (header, _) = Header::parse(&bytes).unwrap();
         assert!(
             header.kdf.m_cost_kib >= RELEASE_MIN.m_cost_kib,
-            "{} needs test-params",
+            "{} is below the release KDF floor",
             path.display()
         );
 

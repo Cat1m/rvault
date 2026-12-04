@@ -32,16 +32,21 @@ impl Default for KdfParams {
 }
 
 impl KdfParams {
-    /// Lowest memory cost accepted when reading. The `test-params` feature lowers it so tests stay fast.
-    pub const MIN_M_COST_KIB: u32 = if cfg!(feature = "test-params") {
-        8
-    } else {
-        19_456
-    };
+    /// Lowest memory cost accepted when reading. Only this crate's own unit-test binary
+    /// (`cfg(test)`) lowers it; a cargo feature would leak into other crates through feature
+    /// unification (e.g. the `rvault` binary built by `cargo test --workspace`).
+    pub const MIN_M_COST_KIB: u32 = if cfg!(test) { 8 } else { 19_456 };
     pub const MAX_M_COST_KIB: u32 = 1_048_576;
 
-    /// Tiny parameters for tests; only accepted by builds with the `test-params` feature.
-    #[cfg(feature = "test-params")]
+    /// The cheapest parameters a release build accepts (19 MiB, one pass). For fast tests.
+    pub const MIN: Self = Self {
+        m_cost_kib: 19_456,
+        t_cost: 1,
+        p_cost: 1,
+    };
+
+    /// Tiny parameters for this crate's unit tests only.
+    #[cfg(test)]
     pub const TEST: Self = Self {
         m_cost_kib: 8,
         t_cost: 1,

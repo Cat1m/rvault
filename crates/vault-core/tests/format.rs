@@ -26,3 +26,18 @@ proptest! {
         prop_assert!(bytes.len() >= HEADER_LEN || Header::parse(&bytes).is_err());
     }
 }
+
+/// Integration tests link the library like any other user does, so they must see the real
+/// floor. A test-only lower floor must never leak into other crates (e.g. the `rvault` binary
+/// built during `cargo test --workspace`).
+#[test]
+fn release_kdf_floor_applies_outside_unit_tests() {
+    use vault_core::KdfParams;
+    assert_eq!(KdfParams::MIN_M_COST_KIB, 19_456);
+    let tiny = KdfParams {
+        m_cost_kib: 8,
+        t_cost: 1,
+        p_cost: 1,
+    };
+    assert!(tiny.validate().is_err());
+}

@@ -3,7 +3,7 @@
 Personal password manager: one encrypted file, synced through any cloud folder, merged automatically
 when several devices edit it. Rust core shared by a CLI and a Flutter app. Full spec: [docs/DESIGN.md](docs/DESIGN.md).
 
-Status: **M1** (`crates/vault-core`) done. CLI (M2) and app (M3) not started.
+Status: **M1** (`crates/vault-core`) and **M2** (`crates/vault-cli`, the `rvault` command) done. App (M3) not started.
 
 ## Build & test
 
@@ -14,6 +14,40 @@ cargo fmt --all --check
 ```
 
 Fuzzing needs nightly and Linux/WSL: `cd crates/vault-core && cargo +nightly fuzz run parse_header`.
+
+## Using the CLI
+
+```sh
+cargo install --path crates/vault-cli          # installs `rvault`
+rvault init --path ~/Dropbox/vault.rvault      # becomes the default vault
+rvault add --title GitHub --user alice --url https://github.com --gen
+rvault get github                              # copies the password, clears it after 20 s
+rvault get github --field username             # or url, notes, totp, password, <custom field>
+rvault ls --json | jq '.[].title'
+rvault edit github                             # field by field; Enter keeps a value
+rvault edit github --set tags=work,code        # non-secret fields only
+rvault rm github
+rvault gen --passphrase -w 6
+rvault verify                                  # integrity, KDF cost, conflict copies, backups
+```
+
+- The master password is only ever read from the console, or from stdin with `--password-stdin`
+  (one secret per line, for scripts). No flag takes it, so it never lands in shell history.
+- **Git Bash / mintty on Windows** has no real console for hidden input: use PowerShell or Windows
+  Terminal, run `winpty rvault …`, or pass `--password-stdin`.
+- Copied passwords are kept out of Windows clipboard history and cloud sync, marked concealed on macOS,
+  and hinted to KDE's history on Linux. A small background `rvault` process clears the clipboard
+  after `clipboard_clear_secs`, only if it still holds what was copied.
+- Vault selection: `--vault` > `RVAULT_PATH` > `vault_path` in `config.toml`
+  (`RVAULT_CONFIG_DIR` / `RVAULT_DATA_DIR` move the config and local data, e.g. for tests).
+- Exit codes: 0 ok, 1 error, 2 usage, 3 wrong password or corrupted file, 4 vault locked, 5 no or ambiguous match.
+
+### Manual check on a new machine
+
+1. `rvault init`, then `rvault add --title Test --gen`.
+2. `rvault get test`, paste somewhere: it works. Wait 20 s, paste again: nothing.
+3. Windows: Win+V shows no entry for the password.
+4. Copy something else within 20 s of `get`: it is **not** cleared.
 
 ## What it protects against, and what it does not
 

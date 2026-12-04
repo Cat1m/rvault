@@ -71,7 +71,7 @@ fn setup_with_x_and_y() -> (Folder, uuid::Uuid, uuid::Uuid) {
     let mut v = UnlockedVault::create(
         &f.vault,
         &pw(),
-        KdfParams::TEST,
+        KdfParams::MIN,
         DeviceId("init".into()),
         f.opts.clone(),
     )
@@ -246,7 +246,7 @@ fn conflict_copy_is_found_merged_and_left_in_place() {
     UnlockedVault::create(
         &other.vault,
         &pw(),
-        KdfParams::TEST,
+        KdfParams::MIN,
         DeviceId("o".into()),
         other.opts.clone(),
     )
@@ -277,7 +277,7 @@ fn merging_a_different_vault_is_refused() {
     UnlockedVault::create(
         &other.vault,
         &pw(),
-        KdfParams::TEST,
+        KdfParams::MIN,
         DeviceId("o".into()),
         other.opts.clone(),
     )
@@ -330,7 +330,7 @@ fn create_refuses_to_overwrite() {
     let r = UnlockedVault::create(
         &f.vault,
         &pw(),
-        KdfParams::TEST,
+        KdfParams::MIN,
         DeviceId("x".into()),
         f.opts.clone(),
     );
