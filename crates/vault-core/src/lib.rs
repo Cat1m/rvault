@@ -15,6 +15,7 @@ pub mod model;
 pub mod search;
 pub mod secret;
 pub mod storage;
+pub mod strength;
 pub mod totp;
 
 pub use crypto::VaultKey;

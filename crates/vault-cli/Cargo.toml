@@ -23,7 +23,6 @@ toml = "1.2.3"
 uuid = "1.26.1"
 vault-core = { version = "0.1.0", path = "../vault-core" }
 zeroize = "1.9.2"
-zxcvbn = "3.1.2"
 
 [lints]
 workspace = true

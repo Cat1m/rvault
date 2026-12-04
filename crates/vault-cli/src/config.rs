@@ -93,6 +93,11 @@ impl Dirs {
     pub fn backup_root(&self) -> PathBuf {
         self.data_dir.join("backups")
     }
+
+    /// This device's last written copy of each vault (see `UnlockedVault::healed_from_mirror`).
+    pub fn mirror_root(&self) -> PathBuf {
+        self.data_dir.join("mirror")
+    }
 }
 
 impl Config {

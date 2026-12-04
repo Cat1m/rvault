@@ -8,7 +8,6 @@ mod error;
 mod output;
 mod prompt;
 mod query;
-mod strength;
 
 use std::process::ExitCode;
 

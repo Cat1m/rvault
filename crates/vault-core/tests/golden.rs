@@ -41,8 +41,11 @@ fn golden_vectors_open_and_match_expected_json() {
             path.display()
         );
 
+        // Fresh local dirs: a mirror left over from another run must not change what we read.
+        let local = tempfile::tempdir().unwrap();
         let opts = Options {
-            backup_root: Some(std::env::temp_dir()),
+            backup_root: Some(local.path().join("backups")),
+            mirror_root: Some(local.path().join("mirror")),
             ..Default::default()
         };
         let v = UnlockedVault::open(
@@ -74,8 +77,10 @@ fn generate() {
     let path = dir().join("basic.rvault");
     let _ = fs::remove_file(&path);
     let password = "golden-vector-password";
+    let local = tempfile::tempdir().unwrap();
     let opts = Options {
-        backup_root: Some(std::env::temp_dir().join("rvault-golden")),
+        backup_root: Some(local.path().join("backups")),
+        mirror_root: Some(local.path().join("mirror")),
         ..Default::default()
     };
     let mut v = UnlockedVault::create(

@@ -1,6 +1,7 @@
 //! Master-password strength check with zxcvbn (dictionary, keyboard-pattern and date aware).
+//! Shared by the CLI and the app so both apply the same policy (DESIGN.md appendix B.1).
 
-use vault_core::Secret;
+use crate::Secret;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verdict {
@@ -57,8 +58,8 @@ mod tests {
 
     #[test]
     fn eff_passphrase_is_strong() {
-        let opts = vault_core::generator::PassphraseOpts::default();
-        let pw = vault_core::generator::passphrase(&opts).unwrap();
+        let opts = crate::generator::PassphraseOpts::default();
+        let pw = crate::generator::passphrase(&opts).unwrap();
         assert_eq!(assess(&pw, &[]).verdict, Verdict::Strong);
     }
 

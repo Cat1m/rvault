@@ -1620,7 +1620,6 @@ dependencies = [
  "uuid",
  "vault-core",
  "zeroize",
- "zxcvbn",
 ]
 
 [[package]]
@@ -1643,6 +1642,7 @@ dependencies = [
  "thiserror",
  "uuid",
  "zeroize",
+ "zxcvbn",
 ]
 
 [[package]]

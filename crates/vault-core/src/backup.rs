@@ -40,6 +40,11 @@ pub fn default_root() -> Option<PathBuf> {
     directories::ProjectDirs::from("", "", "rvault").map(|d| d.data_local_dir().join("backups"))
 }
 
+/// Default root for device mirrors (see `UnlockedVault`): next to the backups, never synced.
+pub fn default_mirror_root() -> Option<PathBuf> {
+    directories::ProjectDirs::from("", "", "rvault").map(|d| d.data_local_dir().join("mirror"))
+}
+
 /// `<root>/<vault_id>/`
 pub fn vault_dir(root: &Path, vault_id: Uuid) -> PathBuf {
     root.join(vault_id.to_string())

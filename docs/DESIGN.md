@@ -486,3 +486,23 @@ Các điểm dưới đây lấp chỗ trống hoặc sửa chỗ mâu thuẫn m
 **B.8 Windows PowerShell 5.1** với `$OutputEncoding` UTF-8 chèn BOM vào đầu dữ liệu pipe ⇒ CLI bỏ U+FEFF ở đầu mỗi dòng đọc từ stdin. **Không có console** (không terminal nào, hoặc mintty) ⇒ báo lỗi ngay thay vì để `rpassword` chờ mãi.
 
 **B.9 `rvault shell`** hoãn lại (quyết định 2026-12-04). `import`/`export` thuộc M4.
+
+## Phụ lục C — Bản sao thiết bị (device mirror) và đồng bộ theo byte (M3, 2026-12-04)
+
+**C.1 Vấn đề.** Dịch vụ sync (đặc biệt Google Drive trên Android) có thể đưa cho một thiết bị **bản cache cũ**. Thiết bị đó sửa, merge với bản cũ rồi ghi đè ⇒ entry mà thiết bị khác vừa thêm biến mất khỏi file chung. Merge không cứu được vì nó không bao giờ thấy bản mới hơn. Không có tín hiệu tin cậy nào cho biết bản cache đã cũ.
+
+**C.2 Cách làm.** Mỗi thiết bị giữ bản file *chính nó* ghi gần nhất ở `<data_local>/rvault/mirror/<vault_id>.rvault` (cục bộ, ngoài thư mục sync, đã mã hoá như file vault):
+- ghi sau mỗi lần `save()` thành công, sau `create` và `restore_backup` (để restore không bị mirror hoàn tác);
+- merge vào bộ nhớ khi `open` và trước mỗi `save` (trường hợp process khác cùng máy vừa lưu); **không** lấy header của mirror (mirror có thể có trước một lần đổi mật khẩu ở máy khác);
+- merge là luỹ đẳng nên merge lại bản của chính mình luôn an toàn; nó chỉ đưa lại dữ liệu chính thiết bị này đã ghi. Tombstone mới hơn ở nơi khác vẫn thắng.
+- Mirror hỏng hoặc không ghi được **không chặn** việc mở/lưu vault; lỗi được ghi lại (`mirror_problem()`), CLI in cảnh báo.
+- `healed_from_mirror()` cho biết số thay đổi được khôi phục khi mở; CLI lưu lại ngay (kể cả với lệnh chỉ đọc như `ls`) và báo cho người dùng.
+
+**C.3 Đồng bộ theo byte** (cho app: Android SAF chỉ đưa URI, không có đường dẫn). File làm việc của app là bản cục bộ trong bộ nhớ riêng của app; file trên Drive chỉ được đọc/ghi nguyên khối:
+- `pull(bytes)`: merge một bản từ xa; lấy header của bản đó trừ khi thiết bị này vừa đổi mật khẩu (giống merge từ đĩa trong `save`).
+- `file_bytes()`: byte của file đã lưu để upload; lỗi nếu file cục bộ bị thay đổi từ lần lưu cuối.
+- `verify_upload(bytes)`: đọc lại sau khi upload phải **trùng từng byte**; bắt được provider bỏ qua truncate (còn đuôi byte cũ) hoặc upload bị cắt.
+
+**C.4 Đánh đổi đã chấp nhận.** Thay file vault bằng một bản cũ hơn (khôi phục revision trên Drive, chép đè bằng tay) không làm các thiết bị "quên": mirror của chúng đưa dữ liệu mới hơn trở lại. Muốn quay lại bản cũ thì dùng `rvault backup restore` (cập nhật cả mirror của thiết bị đó).
+
+**C.5 `strength`** (zxcvbn) chuyển từ CLI vào `vault-core` để app và CLI dùng chung chính sách.

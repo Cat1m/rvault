@@ -34,6 +34,9 @@ pub struct Options {
     pub conflict_patterns: Vec<String>,
     /// How long `save` waits for another process holding the file lock.
     pub lock_timeout: Duration,
+    /// Root for this device's mirror copies; `None` = default local data dir. Must be outside the
+    /// sync folder and private to this device.
+    pub mirror_root: Option<PathBuf>,
 }
 
 /// Dropbox / Google Drive / iCloud ("vault (…).rvault", "vault 2.rvault"),
@@ -54,6 +57,7 @@ impl Default for Options {
                 .map(|s| (*s).to_owned())
                 .collect(),
             lock_timeout: Duration::from_secs(2),
+            mirror_root: None,
         }
     }
 }
@@ -82,6 +86,12 @@ pub struct UnlockedVault {
     header_dirty: bool,
     device: DeviceId,
     opts: Options,
+    /// SHA-256 of this device's mirror copy as last merged or written.
+    mirror_hash: Option<[u8; 32]>,
+    /// Entries/tombstones the mirror restored when the vault was opened.
+    healed_from_mirror: usize,
+    /// Why the mirror could not be read or written, if it could not. Never blocks opening or saving.
+    mirror_problem: Option<String>,
 }
 
 impl std::fmt::Debug for UnlockedVault {
@@ -127,6 +137,9 @@ impl UnlockedVault {
             header_dirty: false,
             device,
             opts,
+            mirror_hash: None,
+            healed_from_mirror: 0,
+            mirror_problem: None,
         };
         v.save()?;
         Ok(v)
@@ -146,7 +159,7 @@ impl UnlockedVault {
                 (h, k.clone(), pt)
             }
         };
-        Ok(Self {
+        let mut v = Self {
             path: path.to_path_buf(),
             vault: decode_vault(&plaintext)?,
             vk,
@@ -155,7 +168,78 @@ impl UnlockedVault {
             header_dirty: false,
             device,
             opts,
-        })
+            mirror_hash: None,
+            healed_from_mirror: 0,
+            mirror_problem: None,
+        };
+        v.healed_from_mirror = v.merge_mirror();
+        Ok(v)
+    }
+
+    /// How many entries this device's mirror restored on open: changes this device wrote that
+    /// the shared file had lost (e.g. overwritten from a stale copy). Save to write them back.
+    pub fn healed_from_mirror(&self) -> usize {
+        self.healed_from_mirror
+    }
+
+    /// Set when the mirror could not be read or written; the vault itself is unaffected.
+    pub fn mirror_problem(&self) -> Option<&str> {
+        self.mirror_problem.as_deref()
+    }
+
+    /// `<mirror_root>/<vault_id>.rvault`
+    fn mirror_path(&self) -> Result<PathBuf> {
+        let root = match &self.opts.mirror_root {
+            Some(r) => r.clone(),
+            None => backup::default_mirror_root().ok_or_else(|| {
+                Error::InvalidInput("no local data directory for the mirror".into())
+            })?,
+        };
+        Ok(root.join(format!("{}.rvault", self.vault.vault_id)))
+    }
+
+    /// Merges this device's last written copy into memory. The mirror's header is never adopted:
+    /// it may predate a password change made on another device. Problems are recorded, not raised.
+    fn merge_mirror(&mut self) -> usize {
+        let bytes = match self.mirror_path().and_then(|p| Ok(fs::read(p)?)) {
+            Ok(b) => b,
+            Err(Error::Io(e)) if e.kind() == std::io::ErrorKind::NotFound => return 0,
+            Err(e) => {
+                self.mirror_problem = Some(format!("cannot read the local mirror: {e}"));
+                return 0;
+            }
+        };
+        let hash = sha256(&bytes);
+        if Some(hash) == self.mirror_hash {
+            return 0;
+        }
+        let merged = crypto::open_with_key(&bytes, &self.vk)
+            .and_then(|(_, pt)| decode_vault(&pt))
+            .and_then(|other| self.merge_vault(&other));
+        match merged {
+            Ok(n) => {
+                self.mirror_hash = Some(hash);
+                n
+            }
+            Err(e) => {
+                self.mirror_problem = Some(format!("local mirror ignored: {e}"));
+                0
+            }
+        }
+    }
+
+    /// Records `bytes` as this device's last written copy.
+    fn write_mirror(&mut self, bytes: &[u8]) {
+        let written = self.mirror_path().and_then(|p| {
+            if let Some(dir) = p.parent() {
+                fs::create_dir_all(dir)?;
+            }
+            write_atomic(&p, bytes, |_| Ok(()))
+        });
+        match written {
+            Ok(()) => self.mirror_hash = Some(sha256(bytes)),
+            Err(e) => self.mirror_problem = Some(format!("cannot update the local mirror: {e}")),
+        }
     }
 
     /// The vault key, for storing in the OS keychain behind biometrics.
@@ -240,6 +324,8 @@ impl UnlockedVault {
             report.entries_changed = self.merge_bytes(disk)?;
             report.merged_from_disk = true;
         }
+        // Another process on this device may have saved since we opened.
+        report.entries_changed += self.merge_mirror();
 
         let now = now_ms();
         self.vault.compact(now);
@@ -262,6 +348,7 @@ impl UnlockedVault {
         self.header = header;
         self.header_dirty = false;
         self.known_hash = Some(sha256(&file));
+        self.write_mirror(&file);
         Ok(report)
     }
 
@@ -283,6 +370,39 @@ impl UnlockedVault {
         let changed = count_changes(&self.vault, &merged);
         self.vault = merged;
         Ok(changed)
+    }
+
+    /// Merges a copy of this vault received as bytes (e.g. read from a cloud provider's URI).
+    /// Like a merge from disk in [`save`](Self::save): adopts the remote header unless this device
+    /// changed the password itself, so a password change made elsewhere stays in force.
+    pub fn pull(&mut self, remote: &[u8]) -> Result<MergeReport> {
+        let entries_changed = self.merge_bytes(remote)?;
+        Ok(MergeReport { entries_changed })
+    }
+
+    /// Bytes of the vault file as last saved, to upload to a remote copy.
+    /// Fails if the local file changed since this handle last read or wrote it.
+    pub fn file_bytes(&self) -> Result<Vec<u8>> {
+        let bytes = fs::read(&self.path)?;
+        if Some(sha256(&bytes)) != self.known_hash {
+            return Err(Error::InvalidInput(
+                "the local vault file changed since it was last saved; save first".into(),
+            ));
+        }
+        Ok(bytes)
+    }
+
+    /// Checks that bytes read back after an upload are exactly what was saved.
+    /// Byte equality is required: a provider that ignored truncation leaves old bytes at the end.
+    pub fn verify_upload(&self, uploaded: &[u8]) -> Result<()> {
+        if uploaded == self.file_bytes()? {
+            return Ok(());
+        }
+        // Surface the most specific reason (truncated, trailing bytes, wrong key) when there is one.
+        crypto::open_with_key(uploaded, &self.vk)?;
+        Err(Error::InvalidFormat(
+            "the uploaded copy differs from the saved vault".into(),
+        ))
     }
 
     /// Picks up changes another device wrote, without writing anything.
@@ -402,6 +522,8 @@ impl UnlockedVault {
         self.header = header;
         self.header_dirty = false;
         self.known_hash = Some(sha256(&bytes));
+        // Otherwise the next open would merge the newer mirror back and undo the restore.
+        self.write_mirror(&bytes);
         Ok(())
     }
 }
@@ -479,6 +601,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let opts = Options {
             backup_root: Some(dir.path().join("bk")),
+            mirror_root: Some(dir.path().join("mirror")),
             ..Default::default()
         };
         let path = dir.path().join("vault.rvault");

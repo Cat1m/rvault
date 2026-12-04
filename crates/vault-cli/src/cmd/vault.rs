@@ -9,7 +9,7 @@ use vault_core::{Credential, Error as CoreError, KdfParams, Secret, UnlockedVaul
 use super::{Ctx, save};
 use crate::cli::{BackupCommand, InitArgs, KdfArgs, KdfOverride, MergeArgs, PasswdArgs};
 use crate::output::human_size;
-use crate::strength::{self, Verdict};
+use vault_core::strength::{self, Verdict};
 
 /// Applies the zxcvbn policy: refuse 0–1 unless `allow_weak`, ask for 2, accept 3–4.
 fn check_strength(ctx: &mut Ctx, pw: &Secret, context: &[&str], allow_weak: bool) -> Result<()> {

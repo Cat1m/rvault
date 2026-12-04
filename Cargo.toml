@@ -19,5 +19,6 @@ unwrap_used = "warn"
 # Argon2 is unusably slow unoptimized; every CLI test opens a vault.
 [profile.dev.package.argon2]
 opt-level = 3
+# blake2 runs inside Argon2. Not a direct dependency, so `cargo remove` deletes this entry: re-add it.
 [profile.dev.package.blake2]
 opt-level = 3

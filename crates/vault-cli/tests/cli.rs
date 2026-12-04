@@ -306,10 +306,11 @@ fn conflict_copy_is_reported_and_merged() {
         .vault()
         .with_file_name("vault (laptop's conflicted copy).rvault");
     std::fs::copy(env.vault(), &copy).unwrap();
+    // The copy is edited on *another* device: its own config and local data (backups, mirror).
     Command::cargo_bin("rvault")
         .unwrap()
-        .env("RVAULT_CONFIG_DIR", env.dir.path().join("config"))
-        .env("RVAULT_DATA_DIR", env.dir.path().join("data"))
+        .env("RVAULT_CONFIG_DIR", env.dir.path().join("laptop-config"))
+        .env("RVAULT_DATA_DIR", env.dir.path().join("laptop-data"))
         .args(["--password-stdin", "--vault"])
         .arg(&copy)
         .args(["add", "--title", "Only in copy"])
@@ -450,4 +451,36 @@ fn no_flag_accepts_a_master_password() {
         .args(["init", "--password", "x"])
         .assert()
         .code(2);
+}
+
+/// Another device overwrote the shared file with a stale copy that lacks our entry X.
+/// Even a read-only command restores X from this device's mirror and writes it back.
+#[test]
+fn stale_overwrite_is_healed_and_written_back() {
+    let env = Env::new();
+    env.init();
+    add(&env, "Base", &[]);
+    let stale = std::fs::read(env.vault()).unwrap();
+    add(&env, "X", &[]);
+    std::fs::write(env.vault(), &stale).unwrap(); // the sync service delivers the stale copy
+
+    env.rv(&["ls"])
+        .write_stdin(format!("{PW}\n"))
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("X"))
+        .stderr(predicate::str::contains("Restored 1"));
+
+    // Written back: a device without this mirror now sees X too.
+    let other = Command::cargo_bin("rvault")
+        .unwrap()
+        .env("RVAULT_CONFIG_DIR", env.dir.path().join("other-config"))
+        .env("RVAULT_DATA_DIR", env.dir.path().join("other-data"))
+        .args(["--password-stdin", "--vault"])
+        .arg(env.vault())
+        .arg("ls")
+        .write_stdin(format!("{PW}\n"))
+        .assert()
+        .success();
+    assert!(String::from_utf8_lossy(&other.get_output().stdout).contains("X"));
 }

@@ -59,6 +59,10 @@ rvault verify                                  # integrity, KDF cost, conflict c
   may upload it; that is harmless. Concurrent edits from different machines are handled by merge, not the lock.
 - Backups are kept locally (`directories` data dir, outside the sync folder): the 10 newest, plus the
   newest of each day for 30 days.
+- Each device also keeps a **mirror**: its own last written copy of the vault, next to the backups. If the
+  sync service ever overwrites the shared file with a stale copy, the next `rvault` command restores this
+  device's changes from the mirror, saves them back and says so. Replacing the vault with an older file by
+  hand therefore does not make devices forget newer entries; use `rvault backup restore` for that.
 
 ## Third-party data
 

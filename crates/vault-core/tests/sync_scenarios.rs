@@ -11,24 +11,28 @@ use vault_core::{
 };
 
 struct Folder {
-    _dir: tempfile::TempDir,
+    dir: tempfile::TempDir,
     vault: PathBuf,
     opts: Options,
 }
 
 fn folder() -> Folder {
     let dir = tempfile::tempdir().unwrap();
+    // Template for devices not opened through `open()`; each named device gets its own mirror there.
     let opts = Options {
         backup_root: Some(dir.path().join("local-backups")),
+        mirror_root: Some(dir.path().join("devices").join("other").join("mirror")),
         lock_timeout: Duration::ZERO,
         ..Default::default()
     };
     let vault = dir.path().join("sync").join("vault.rvault");
     fs::create_dir_all(vault.parent().unwrap()).unwrap();
-    Folder {
-        _dir: dir,
-        vault,
-        opts,
+    Folder { dir, vault, opts }
+}
+
+impl Folder {
+    fn root(&self) -> &Path {
+        self.dir.path()
     }
 }
 
@@ -36,12 +40,15 @@ fn pw() -> Secret {
     Secret::new("correct horse battery staple")
 }
 
+/// Opens as `device`, with that device's own mirror: devices never share local data.
 fn open(f: &Folder, device: &str) -> UnlockedVault {
+    let mut opts = f.opts.clone();
+    opts.mirror_root = Some(f.root().join("devices").join(device).join("mirror"));
     UnlockedVault::open(
         &f.vault,
         Credential::Password(&pw()),
         DeviceId(device.into()),
-        f.opts.clone(),
+        opts,
     )
     .unwrap()
 }

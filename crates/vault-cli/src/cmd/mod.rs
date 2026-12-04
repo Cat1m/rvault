@@ -56,13 +56,15 @@ impl Ctx {
     pub fn options(&self) -> Options {
         Options {
             backup_root: Some(self.dirs.backup_root()),
+            mirror_root: Some(self.dirs.mirror_root()),
             backup_policy: self.config.backup_policy(),
             conflict_patterns: self.config.conflict_patterns.clone(),
             lock_timeout: Duration::from_secs(2),
         }
     }
 
-    /// Asks for the master password, opens the vault and warns about sync-conflict copies.
+    /// Asks for the master password, opens the vault, writes back anything this device's mirror
+    /// restored, and warns about sync-conflict copies and mirror problems.
     pub fn open(&mut self) -> Result<Opened> {
         let path = self.vault_path()?;
         if !path.exists() {
@@ -79,6 +81,19 @@ impl Ctx {
             self.options(),
         )
         .with_context(|| format!("cannot open {}", path.display()))?;
+        let mut vault = vault;
+        let healed = vault.healed_from_mirror();
+        if healed > 0 {
+            // Persist now: a read-only command would otherwise leave the shared file without them.
+            vault.save()?;
+            eprintln!(
+                "Restored {healed} change(s) made on this device that the synced file had lost \
+                 (it was overwritten from an older copy). Saved them back."
+            );
+        }
+        if let Some(problem) = vault.mirror_problem() {
+            eprintln!("warning: {problem}");
+        }
         if let Ok(conflicts) = vault.find_conflict_copies()
             && !conflicts.is_empty()
         {
