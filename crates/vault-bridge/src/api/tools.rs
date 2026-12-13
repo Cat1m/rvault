@@ -43,3 +43,7 @@ pub fn assess_strength(password: String) -> Strength {
         hints: report.hints,
     }
 }
+
+pub fn bridge_version() -> String {
+    env!("CARGO_PKG_VERSION").to_owned()
+}

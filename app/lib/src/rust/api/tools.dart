@@ -24,3 +24,6 @@ Future<Generated> generatePassphrase({required int words}) =>
 
 Future<Strength> assessStrength({required String password}) =>
     RustLib.instance.api.crateApiToolsAssessStrength(password: password);
+
+Future<String> bridgeVersion() =>
+    RustLib.instance.api.crateApiToolsBridgeVersion();
