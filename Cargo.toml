@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/vault-cli","crates/vault-core"]
+members = ["crates/vault-bridge", "crates/vault-cli", "crates/vault-core"]
 exclude = ["crates/vault-core/fuzz"]
 
 [workspace.package]

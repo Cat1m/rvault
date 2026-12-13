@@ -272,7 +272,7 @@ impl UnlockedVault {
         self.vault.add(draft, &self.device, now_ms())
     }
 
-    pub fn update(&mut self, id: Uuid, patch: EntryPatch) -> Result<()> {
+    pub fn update(&mut self, id: Uuid, patch: EntryPatch) -> Result<bool> {
         self.vault.update(id, patch, &self.device, now_ms())
     }
 

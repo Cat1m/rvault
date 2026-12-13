@@ -278,8 +278,9 @@ impl Vault {
     }
 
     /// Applies a patch. A changed password moves the old one into the history.
-    pub fn update(&mut self, id: Uuid, p: EntryPatch, device: &DeviceId, now: i64) -> Result<()> {
-        let e = self.entries.get_mut(&id).ok_or(Error::EntryNotFound)?;
+    pub fn update(&mut self, id: Uuid, p: EntryPatch, device: &DeviceId, now: i64) -> Result<bool> {
+        let current = self.entries.get_mut(&id).ok_or(Error::EntryNotFound)?;
+        let mut e = current.clone();
         let modified_at = next_modified(e.modified_at, now);
         if let Some(new_pw) = p.password
             && new_pw != e.password
@@ -319,10 +320,14 @@ impl Vault {
         if let Some(v) = p.custom_fields {
             e.custom_fields = v;
         }
+        if e == *current {
+            return Ok(false);
+        }
         e.modified_at = modified_at;
         e.modified_by = device.clone();
         e.normalize_history();
-        Ok(())
+        *current = e;
+        Ok(true)
     }
 
     /// Removes the entry and records a tombstone so the deletion propagates through merge.
@@ -472,6 +477,34 @@ mod tests {
         assert_eq!(h.len(), MAX_PASSWORD_HISTORY);
         assert_eq!(h[0].password.expose(), "p29");
         assert!(h.windows(2).all(|w| w[0].replaced_at > w[1].replaced_at));
+    }
+
+    /// A no-op edit must not win a later merge against a real edit made elsewhere.
+    #[test]
+    fn update_without_a_real_change_leaves_the_entry_untouched() {
+        let mut v = Vault::new();
+        let id = v.add(login("Mail", "a"), &dev("d"), 10);
+        let history: Vec<_> = (0..25)
+            .map(|i| PasswordHistoryItem {
+                password: format!("old{i}").as_str().into(),
+                replaced_at: i,
+            })
+            .collect();
+        v.entries.get_mut(&id).unwrap().password_history = history;
+        let before = v.entries[&id].clone();
+        let same = EntryPatch {
+            title: Some("Mail".into()),
+            password: Some(Some("a".into())),
+            username: Some(None),
+            ..Default::default()
+        };
+        assert!(!v.update(id, same, &dev("other"), 99).unwrap());
+        assert_eq!(v.entries[&id], before);
+        let real = EntryPatch {
+            title: Some("New".into()),
+            ..Default::default()
+        };
+        assert!(v.update(id, real, &dev("d"), 99).unwrap());
     }
 
     #[test]

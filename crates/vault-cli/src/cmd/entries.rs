@@ -151,11 +151,10 @@ pub fn edit(ctx: &mut Ctx, a: EditArgs) -> Result<()> {
     } else {
         patch_from_sets(&a.set)?
     };
-    if is_noop(&patch, &current) {
+    if !o.vault.update(id, patch)? {
         eprintln!("No changes.");
         return Ok(());
     }
-    o.vault.update(id, patch)?;
     save(&mut o.vault)?;
     println!(
         "Updated {}",
@@ -274,22 +273,6 @@ fn interactive_patch(ctx: &mut Ctx, e: &Entry) -> Result<EntryPatch> {
         other => bail!("unknown choice \"{other}\""),
     }
     Ok(patch)
-}
-
-/// True if applying `p` would change nothing visible (so we skip bumping modified_at).
-fn is_noop(p: &EntryPatch, e: &Entry) -> bool {
-    p.kind.is_none_or(|k| k == e.kind)
-        && p.title.as_ref().is_none_or(|t| *t == e.title)
-        && p.username.as_ref().is_none_or(|u| *u == e.username)
-        && p.password.as_ref().is_none_or(|x| *x == e.password)
-        && p.urls.as_ref().is_none_or(|u| *u == e.urls)
-        && p.notes.as_ref().is_none_or(|n| *n == e.notes)
-        && p.totp.as_ref().is_none_or(|t| *t == e.totp)
-        && p.tags.as_ref().is_none_or(|t| *t == e.tags)
-        && p.favorite.is_none_or(|f| f == e.favorite)
-        && p.custom_fields
-            .as_ref()
-            .is_none_or(|c| *c == e.custom_fields)
 }
 
 pub fn rm(ctx: &mut Ctx, a: RmArgs) -> Result<()> {
