@@ -33,7 +33,7 @@ void main() {
     );
   });
 
-  testWidgets('clipboard is cleared later only if it still holds our text', (
+  testWidgets('clipboard is cleared when the time is up, whatever it holds', (
     _,
   ) async {
     Future<String> current() async =>
@@ -55,7 +55,7 @@ void main() {
     );
     await Clipboard.setData(const ClipboardData(text: 'copied by the user'));
     await Future<void>.delayed(wait);
-    expect(await current(), 'copied by the user');
+    expect(await current(), '');
   });
 
   testWidgets('biometric support is reported', (_) async {

@@ -40,7 +40,6 @@
   "enable": "Bật",
   "notNow": "Để sau",
   "lock": "Khóa",
-  "unlocked": "Vault đã mở",
   "errorWrongPassword": "Sai password, hoặc file bị hỏng",
   "errorUnsupportedVersion": "File do phiên bản mới hơn tạo. Hãy cập nhật app.",
   "errorNotAVault": "File này không phải vault rvault",
@@ -50,5 +49,28 @@
   "errorUnknown": "Có lỗi xảy ra",
   "cloudUnreachable": "Chưa đọc được Drive, đang dùng bản trên máy",
   "cloudIncompatible": "File trên Drive không merge được, đang dùng bản trên máy",
-  "cloudUploadFailed": "Chưa tải lên được, dữ liệu vẫn nằm trên máy"
+  "cloudUploadFailed": "Chưa tải lên được, dữ liệu vẫn nằm trên máy",
+  "searchHint": "Tìm kiếm",
+  "favoritesOnly": "Chỉ yêu thích",
+  "emptyVault": "Vault chưa có mục nào",
+  "noResults": "Không tìm thấy mục nào",
+  "username": "Tên đăng nhập",
+  "password": "Password",
+  "totpCode": "Mã TOTP",
+  "notes": "Ghi chú",
+  "websites": "Trang web",
+  "show": "Hiện",
+  "hide": "Ẩn",
+  "copy": "Sao chép",
+  "openLink": "Mở liên kết",
+  "entryMissing": "Mục này không còn nữa",
+  "cannotOpenUrl": "Không mở được liên kết",
+  "copiedAutoClear": "Đã sao chép, sẽ xóa sau {seconds} giây",
+  "@copiedAutoClear": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

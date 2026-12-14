@@ -17,7 +17,7 @@ class SensitiveClipboard(private val activity: Activity) {
     }
     private val handler = Handler(Looper.getMainLooper())
     private val timer = Runnable { clearIfDue() }
-    private var copied: String? = null
+    private var copied = false
     private var dueAt = 0L
 
     fun copy(text: String, clearAfterSeconds: Int) {
@@ -28,19 +28,15 @@ class SensitiveClipboard(private val activity: Activity) {
             }
         }
         manager.setPrimaryClip(clip)
-        copied = text
+        copied = true
         dueAt = SystemClock.elapsedRealtime() + clearAfterSeconds * 1000L
         handler.removeCallbacks(timer)
         handler.postDelayed(timer, clearAfterSeconds * 1000L)
     }
 
     fun clearIfDue() {
-        val secret = copied ?: return
-        if (SystemClock.elapsedRealtime() < dueAt) return
-        // Android 10+ hides the clipboard from unfocused apps: try again when focus returns.
-        if (!activity.hasWindowFocus()) return
-        copied = null
-        if (manager.primaryClip?.getItemAt(0)?.text?.toString() != secret) return
+        if (!copied || SystemClock.elapsedRealtime() < dueAt) return
+        copied = false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             manager.clearPrimaryClip()
         } else {

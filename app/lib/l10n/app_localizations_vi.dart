@@ -94,9 +94,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get lock => 'Khóa';
 
   @override
-  String get unlocked => 'Vault đã mở';
-
-  @override
   String get errorWrongPassword => 'Sai password, hoặc file bị hỏng';
 
   @override
@@ -129,4 +126,54 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get cloudUploadFailed => 'Chưa tải lên được, dữ liệu vẫn nằm trên máy';
+
+  @override
+  String get searchHint => 'Tìm kiếm';
+
+  @override
+  String get favoritesOnly => 'Chỉ yêu thích';
+
+  @override
+  String get emptyVault => 'Vault chưa có mục nào';
+
+  @override
+  String get noResults => 'Không tìm thấy mục nào';
+
+  @override
+  String get username => 'Tên đăng nhập';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get totpCode => 'Mã TOTP';
+
+  @override
+  String get notes => 'Ghi chú';
+
+  @override
+  String get websites => 'Trang web';
+
+  @override
+  String get show => 'Hiện';
+
+  @override
+  String get hide => 'Ẩn';
+
+  @override
+  String get copy => 'Sao chép';
+
+  @override
+  String get openLink => 'Mở liên kết';
+
+  @override
+  String get entryMissing => 'Mục này không còn nữa';
+
+  @override
+  String get cannotOpenUrl => 'Không mở được liên kết';
+
+  @override
+  String copiedAutoClear(int seconds) {
+    return 'Đã sao chép, sẽ xóa sau $seconds giây';
+  }
 }

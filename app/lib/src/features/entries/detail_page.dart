@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../l10n/app_localizations.dart';
+import '../../core/native/device.dart';
+import '../../core/native/url_opener.dart';
+import '../../rust/api/types.dart';
+import '../../rust/api/vault.dart';
+import 'detail_cubit.dart';
+import 'detail_state.dart';
+
+class DetailPage extends StatefulWidget {
+  const DetailPage({
+    super.key,
+    required this.vault,
+    required this.id,
+    required this.clipboard,
+    required this.opener,
+  });
+
+  final VaultSession vault;
+  final String id;
+  final SecureClipboard clipboard;
+  final UrlOpener opener;
+
+  @override
+  State<DetailPage> createState() => _DetailPageState();
+}
+
+class _DetailPageState extends State<DetailPage> {
+  late final DetailCubit _cubit = DetailCubit(
+    widget.vault,
+    widget.id,
+    widget.clipboard,
+    widget.opener,
+  )..load();
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  Future<void> _copy(Future<void> Function() copy) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await copy();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.copiedAutoClear(_cubit.clearAfter.inSeconds)),
+      ),
+    );
+  }
+
+  Future<void> _open(String url) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await _cubit.openUrl(url)) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.cannotOpenUrl)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return BlocBuilder<DetailCubit, DetailState>(
+      bloc: _cubit,
+      builder: (context, state) => switch (state) {
+        DetailLoading() => const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        ),
+        DetailMissing() => Scaffold(
+          appBar: AppBar(),
+          body: Center(child: Text(l10n.entryMissing)),
+        ),
+        DetailLoaded() => _loaded(context, l10n, state),
+      },
+    );
+  }
+
+  Widget _loaded(BuildContext context, AppLocalizations l10n, DetailLoaded s) {
+    final item = s.detail.item;
+    return Scaffold(
+      appBar: AppBar(title: Text(item.title)),
+      body: ListView(
+        children: [
+          if (item.username != null)
+            _Field(
+              label: l10n.username,
+              value: item.username!,
+              copyKey: const Key('copy-username'),
+              copyTooltip: l10n.copy,
+              onCopy: () => _copy(_cubit.copyUsername),
+            ),
+          if (s.detail.hasPassword)
+            _Field(
+              label: l10n.password,
+              value: s.password ?? '••••••••',
+              toggleKey: const Key('toggle-password'),
+              revealed: s.password != null,
+              showTooltip: l10n.show,
+              hideTooltip: l10n.hide,
+              onToggle: _cubit.togglePassword,
+              copyKey: const Key('copy-password'),
+              copyTooltip: l10n.copy,
+              onCopy: () => _copy(_cubit.copyPassword),
+            ),
+          if (s.totp case final totp?) _totp(l10n, totp),
+          for (final (i, url) in item.urls.indexed)
+            _Field(
+              label: i == 0 ? l10n.websites : '',
+              value: url,
+              copyKey: Key('open-url-$i'),
+              copyIcon: Icons.open_in_new,
+              copyTooltip: l10n.openLink,
+              onCopy: () => _open(url),
+            ),
+          if (s.detail.hasNotes)
+            _Field(
+              label: l10n.notes,
+              value: s.notes ?? '••••••••',
+              toggleKey: const Key('toggle-notes'),
+              revealed: s.notes != null,
+              showTooltip: l10n.show,
+              hideTooltip: l10n.hide,
+              onToggle: _cubit.toggleNotes,
+            ),
+          if (item.tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                children: [for (final t in item.tags) Chip(label: Text(t))],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _totp(AppLocalizations l10n, TotpNow totp) => ListTile(
+    title: Text(l10n.totpCode),
+    subtitle: Text(totp.code, style: const TextStyle(fontSize: 24)),
+    leading: SizedBox(
+      width: 36,
+      height: 36,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CircularProgressIndicator(value: totp.secondsLeft / totp.period),
+          Text('${totp.secondsLeft}'),
+        ],
+      ),
+    ),
+    trailing: IconButton(
+      key: const Key('copy-totp'),
+      icon: const Icon(Icons.copy),
+      tooltip: l10n.copy,
+      onPressed: () => _copy(_cubit.copyTotp),
+    ),
+  );
+}
+
+class _Field extends StatelessWidget {
+  const _Field({
+    required this.label,
+    required this.value,
+    this.copyKey,
+    this.copyIcon = Icons.copy,
+    this.copyTooltip,
+    this.onCopy,
+    this.toggleKey,
+    this.revealed = false,
+    this.showTooltip,
+    this.hideTooltip,
+    this.onToggle,
+  });
+
+  final String label;
+  final String value;
+  final Key? copyKey;
+  final IconData copyIcon;
+  final String? copyTooltip;
+  final VoidCallback? onCopy;
+  final Key? toggleKey;
+  final bool revealed;
+  final String? showTooltip;
+  final String? hideTooltip;
+  final VoidCallback? onToggle;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: label.isEmpty ? null : Text(label),
+    subtitle: Text(value),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (onToggle != null)
+          IconButton(
+            key: toggleKey,
+            icon: Icon(revealed ? Icons.visibility_off : Icons.visibility),
+            tooltip: revealed ? hideTooltip : showTooltip,
+            onPressed: onToggle,
+          ),
+        if (onCopy != null)
+          IconButton(
+            key: copyKey,
+            icon: Icon(copyIcon),
+            tooltip: copyTooltip,
+            onPressed: onCopy,
+          ),
+      ],
+    ),
+  );
+}

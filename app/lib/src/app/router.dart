@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/bridge/core_info.dart';
 import '../core/bridge/vault_gateway.dart';
-import '../features/home/home_page.dart';
+import '../core/native/device.dart';
+import '../core/native/url_opener.dart';
+import '../features/entries/detail_page.dart';
+import '../features/entries/entries_page.dart';
 import '../features/session/onboarding_page.dart';
 import '../features/session/session_cubit.dart';
 import '../features/session/session_state.dart';
@@ -17,14 +19,14 @@ GoRouter createRouter(GetIt di) {
   return GoRouter(
     refreshListenable: _StreamListenable(session.stream),
     redirect: (_, state) {
-      final target = switch (session.state) {
-        SessionLoading() => '/',
-        SessionNoVault() => '/onboarding',
-        SessionLocked() => '/unlock',
-        SessionUnlocked() => '/home',
+      final location = state.matchedLocation;
+      return switch (session.state) {
+        SessionLoading() => location == '/' ? null : '/',
+        SessionNoVault() => location == '/onboarding' ? null : '/onboarding',
+        SessionLocked() => location == '/unlock' ? null : '/unlock',
+        SessionUnlocked() => location.startsWith('/home') ? null : '/home',
         SessionUnlocking() => null,
       };
-      return target == state.matchedLocation ? null : target;
     },
     routes: [
       GoRoute(
@@ -43,7 +45,27 @@ GoRouter createRouter(GetIt di) {
       ),
       GoRoute(
         path: '/home',
-        builder: (_, _) => HomePage(info: di<CoreInfo>(), session: session),
+        builder: (_, _) => switch (session.state) {
+          SessionUnlocked(:final session) => EntriesPage(
+            session: di<SessionCubit>(),
+            vault: session,
+          ),
+          _ => const SizedBox.shrink(),
+        },
+        routes: [
+          GoRoute(
+            path: 'entry/:id',
+            builder: (_, state) => switch (session.state) {
+              SessionUnlocked(:final session) => DetailPage(
+                vault: session,
+                id: state.pathParameters['id']!,
+                clipboard: di<SecureClipboard>(),
+                opener: di<UrlOpener>(),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ],
       ),
     ],
   );

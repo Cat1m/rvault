@@ -5,6 +5,7 @@ import 'package:app/src/core/bridge/vault_gateway.dart';
 import 'package:app/src/core/native/biometric_store.dart';
 import 'package:app/src/core/native/device.dart';
 import 'package:app/src/core/native/native_channel.dart';
+import 'package:app/src/core/native/url_opener.dart';
 import 'package:app/src/core/native/vault_documents.dart';
 import 'package:app/src/core/settings/settings_store.dart';
 import 'package:app/src/rust/api/types.dart';
@@ -18,8 +19,78 @@ const wrongPassword = BridgeError(
 
 class FakeSession extends Mock implements VaultSession {}
 
-FakeSession fakeSession({int pulled = 0, int healed = 0}) {
+EntryItem entryItem(
+  String id,
+  String title, {
+  String? username,
+  List<String> tags = const [],
+  List<String> urls = const [],
+  bool favorite = false,
+}) => EntryItem(
+  id: id,
+  title: title,
+  username: username,
+  urls: urls,
+  tags: tags,
+  favorite: favorite,
+  isSecureNote: false,
+);
+
+void stubEntry(
+  VaultSession s,
+  EntryItem item, {
+  String? password,
+  String? notes,
+  TotpNow Function()? totp,
+}) {
+  when(() => s.detail(id: item.id)).thenAnswer(
+    (_) async => EntryDetail(
+      item: item,
+      hasPassword: password != null,
+      hasNotes: notes != null,
+      hasTotp: totp != null,
+      customFieldNames: const [],
+      historyCount: 0,
+      modifiedAt: 0,
+    ),
+  );
+  if (password != null) {
+    when(() => s.revealPassword(id: item.id)).thenAnswer((_) async => password);
+  }
+  if (notes != null) {
+    when(() => s.revealNotes(id: item.id)).thenAnswer((_) async => notes);
+  }
+  if (totp != null) {
+    when(() => s.totpNow(id: item.id)).thenAnswer((_) async => totp());
+  }
+}
+
+FakeSession fakeSession({
+  int pulled = 0,
+  int healed = 0,
+  List<EntryItem> items = const [],
+}) {
   final s = FakeSession();
+  when(
+    () => s.list(
+      query: any(named: 'query'),
+      tag: any(named: 'tag'),
+      favoritesOnly: any(named: 'favoritesOnly'),
+    ),
+  ).thenAnswer((call) async {
+    final query = (call.namedArguments[#query] as String?)?.toLowerCase();
+    final tag = call.namedArguments[#tag] as String?;
+    final favoritesOnly = call.namedArguments[#favoritesOnly] as bool;
+    return [
+      for (final e in items)
+        if ((query == null ||
+                e.title.toLowerCase().contains(query) ||
+                (e.username ?? '').toLowerCase().contains(query)) &&
+            (tag == null || e.tags.contains(tag)) &&
+            (!favoritesOnly || e.favorite))
+          e,
+    ];
+  });
   when(() => s.pull(remote: any(named: 'remote')))
       .thenAnswer((_) async => pulled);
   when(s.healedFromMirror).thenAnswer((_) async => healed);
@@ -157,4 +228,25 @@ class FakeBiometrics implements BiometricStore {
 
   @override
   Future<void> clear() async => stored = null;
+}
+
+class FakeClipboard implements SecureClipboard {
+  final copies = <String>[];
+  Duration? clearAfter;
+
+  @override
+  Future<void> copy(String text, {required Duration clearAfter}) async {
+    copies.add(text);
+    this.clearAfter = clearAfter;
+  }
+}
+
+class FakeUrlOpener implements UrlOpener {
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri url) async {
+    opened.add(url);
+    return true;
+  }
 }

@@ -254,12 +254,6 @@ abstract class AppLocalizations {
   /// **'Khóa'**
   String get lock;
 
-  /// No description provided for @unlocked.
-  ///
-  /// In vi, this message translates to:
-  /// **'Vault đã mở'**
-  String get unlocked;
-
   /// No description provided for @errorWrongPassword.
   ///
   /// In vi, this message translates to:
@@ -319,6 +313,102 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa tải lên được, dữ liệu vẫn nằm trên máy'**
   String get cloudUploadFailed;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm kiếm'**
+  String get searchHint;
+
+  /// No description provided for @favoritesOnly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ yêu thích'**
+  String get favoritesOnly;
+
+  /// No description provided for @emptyVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vault chưa có mục nào'**
+  String get emptyVault;
+
+  /// No description provided for @noResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy mục nào'**
+  String get noResults;
+
+  /// No description provided for @username.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên đăng nhập'**
+  String get username;
+
+  /// No description provided for @password.
+  ///
+  /// In vi, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @totpCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã TOTP'**
+  String get totpCode;
+
+  /// No description provided for @notes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú'**
+  String get notes;
+
+  /// No description provided for @websites.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang web'**
+  String get websites;
+
+  /// No description provided for @show.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện'**
+  String get show;
+
+  /// No description provided for @hide.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn'**
+  String get hide;
+
+  /// No description provided for @copy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sao chép'**
+  String get copy;
+
+  /// No description provided for @openLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở liên kết'**
+  String get openLink;
+
+  /// No description provided for @entryMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục này không còn nữa'**
+  String get entryMissing;
+
+  /// No description provided for @cannotOpenUrl.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được liên kết'**
+  String get cannotOpenUrl;
+
+  /// No description provided for @copiedAutoClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sao chép, sẽ xóa sau {seconds} giây'**
+  String copiedAutoClear(int seconds);
 }
 
 class _AppLocalizationsDelegate

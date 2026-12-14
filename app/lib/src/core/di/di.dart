@@ -8,6 +8,7 @@ import '../bridge/core_info.dart';
 import '../bridge/vault_gateway.dart';
 import '../native/biometric_store.dart';
 import '../native/device.dart';
+import '../native/url_opener.dart';
 import '../native/vault_documents.dart';
 import '../settings/settings_store.dart';
 
@@ -18,6 +19,7 @@ void setupDependencies(GetIt di) {
   di.registerLazySingleton<BiometricStore>(KeystoreBiometricStore.new);
   di.registerLazySingleton<SecureClipboard>(NativeClipboard.new);
   di.registerLazySingleton<AppDirs>(NativeAppDirs.new);
+  di.registerLazySingleton<UrlOpener>(ExternalUrlOpener.new);
   di.registerLazySingleton<SettingsStore>(PrefsSettingsStore.new);
   di.registerLazySingleton(() => VaultRepository(di(), di(), di(), di()));
   di.registerLazySingleton(() => SessionCubit(di(), di()));

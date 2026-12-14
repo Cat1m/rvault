@@ -94,9 +94,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lock => 'Lock';
 
   @override
-  String get unlocked => 'Vault unlocked';
-
-  @override
   String get errorWrongPassword => 'Wrong password, or the file is damaged';
 
   @override
@@ -131,4 +128,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cloudUploadFailed =>
       'Upload failed, the data is kept on this phone';
+
+  @override
+  String get searchHint => 'Search';
+
+  @override
+  String get favoritesOnly => 'Favorites only';
+
+  @override
+  String get emptyVault => 'This vault has no entries yet';
+
+  @override
+  String get noResults => 'No entries found';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get totpCode => 'TOTP code';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get websites => 'Websites';
+
+  @override
+  String get show => 'Show';
+
+  @override
+  String get hide => 'Hide';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get openLink => 'Open link';
+
+  @override
+  String get entryMissing => 'This entry no longer exists';
+
+  @override
+  String get cannotOpenUrl => 'Cannot open the link';
+
+  @override
+  String copiedAutoClear(int seconds) {
+    return 'Copied, will be cleared in $seconds seconds';
+  }
 }
