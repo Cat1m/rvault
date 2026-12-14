@@ -1,0 +1,159 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/native/biometric_store.dart';
+import '../../core/native/native_channel.dart';
+import '../../rust/api/types.dart';
+import 'lock_policy.dart';
+import 'session_state.dart';
+import 'vault_repository.dart';
+
+class SessionCubit extends Cubit<SessionState> {
+  SessionCubit(
+    this.repository,
+    this.biometrics, {
+    this.policy = const LockPolicy(),
+    this.now = DateTime.now,
+  }) : super(const SessionState.loading());
+
+  final VaultRepository repository;
+  final BiometricStore biometrics;
+  final LockPolicy policy;
+  final DateTime Function() now;
+
+  Future<void> start() async {
+    if (await repository.document() == null) {
+      emit(const SessionState.noVault());
+    } else {
+      await _locked();
+    }
+  }
+
+  Future<void> create(String password) => _opening(() async {
+    final opened = await repository.create(password);
+    if (opened == null) return start();
+    await repository.markPassword(now());
+    await _unlocked(opened, offerBiometrics: true);
+  });
+
+  Future<void> pickExisting() async {
+    try {
+      if (!await repository.pick()) return;
+      await biometrics.clear();
+      await _locked();
+    } on Exception catch (e) {
+      emit(SessionState.noVault(error: _errorOf(e)));
+    }
+  }
+
+  Future<void> unlock(String password) => _opening(() async {
+    final opened = await repository.unlockWithPassword(password);
+    await repository.markPassword(now());
+    await _unlocked(opened, offerBiometrics: true);
+  });
+
+  Future<void> unlockWithBiometrics({
+    required String title,
+    required String cancel,
+  }) => _opening(() async {
+    final key = await biometrics.load(title: title, cancel: cancel);
+    try {
+      await _unlocked(await repository.unlockWithKey(key));
+    } finally {
+      key.fillRange(0, key.length, 0);
+    }
+  });
+
+  Future<void> enableBiometrics({
+    required String title,
+    required String cancel,
+  }) async {
+    final current = state;
+    if (current is! SessionUnlocked) return;
+    final key = await current.session.vaultKey();
+    try {
+      await biometrics.save(key, title: title, cancel: cancel);
+    } on NativeError {
+      return;
+    } finally {
+      key.fillRange(0, key.length, 0);
+    }
+    dismissBiometrics();
+  }
+
+  void dismissBiometrics() {
+    if (state case final SessionUnlocked current) {
+      emit(current.copyWith(offerBiometrics: false));
+    }
+  }
+
+  Future<void> lock() async {
+    if (state case SessionUnlocked(:final session)) {
+      await _locked();
+      session.dispose();
+    }
+  }
+
+  Future<void> forget() async {
+    await repository.forget();
+    await biometrics.clear();
+    emit(const SessionState.noVault());
+  }
+
+  Future<void> _opening(Future<void> Function() action) async {
+    if (state is SessionUnlocking) return;
+    emit(const SessionState.unlocking());
+    try {
+      await action();
+    } on Exception catch (e) {
+      if (await repository.document() == null) {
+        emit(SessionState.noVault(error: _errorOf(e)));
+      } else {
+        await _locked(error: _errorOf(e));
+      }
+    }
+  }
+
+  Future<void> _locked({SessionError? error}) async {
+    final document = await repository.document();
+    final fresh = !policy.needsPassword(
+      lastPassword: await repository.lastPassword(),
+      now: now(),
+    );
+    emit(
+      SessionState.locked(
+        vaultName: document?.name ?? '',
+        biometrics: fresh && await biometrics.hasKey(),
+        error: error,
+      ),
+    );
+  }
+
+  Future<void> _unlocked(Opened opened, {bool offerBiometrics = false}) async {
+    final offer =
+        offerBiometrics &&
+        await biometrics.status() == BiometricStatus.available &&
+        !await biometrics.hasKey();
+    emit(
+      SessionState.unlocked(
+        session: opened.session,
+        problem: opened.problem,
+        offerBiometrics: offer,
+      ),
+    );
+  }
+
+  SessionError? _errorOf(Exception e) => switch (e) {
+    BridgeError(kind: ErrorKind.wrongPasswordOrCorrupted) =>
+      SessionError.wrongPassword,
+    BridgeError(kind: ErrorKind.unsupportedVersion) =>
+      SessionError.unsupportedVersion,
+    BridgeError(kind: ErrorKind.invalidInput) => SessionError.notAVault,
+    CloudUnreachable() => SessionError.cloudUnreachable,
+    NativeError(kind: NativeErrorKind.cancelled) => null,
+    NativeError(kind: NativeErrorKind.keyInvalidated) =>
+      SessionError.biometricsChanged,
+    NativeError(kind: NativeErrorKind.lockout) =>
+      SessionError.biometricsLockout,
+    _ => SessionError.unknown,
+  };
+}

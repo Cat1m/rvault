@@ -16,9 +16,13 @@ void main() {
     await store.save(
       Uint8List.fromList(secret),
       title: 'rvault test 1/2: save',
+      cancel: 'Cancel',
     );
     expect(await store.hasKey(), isTrue);
-    expect(await store.load(title: 'rvault test 2/2: load'), secret);
+    expect(
+      await store.load(title: 'rvault test 2/2: load', cancel: 'Cancel'),
+      secret,
+    );
   });
 
   testWidgets('a Drive document can be created, overwritten and read back', (

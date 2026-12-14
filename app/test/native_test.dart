@@ -57,7 +57,7 @@ void main() {
     );
     reply = PlatformException(code: 'keyInvalidated');
     await expectLater(
-      KeystoreBiometricStore().load(title: 't'),
+      KeystoreBiometricStore().load(title: 't', cancel: 'c'),
       nativeError(NativeErrorKind.keyInvalidated),
     );
     reply = PlatformException(code: 'something new');

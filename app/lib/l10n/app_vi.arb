@@ -2,10 +2,53 @@
   "@@locale": "vi",
   "homeCoreVersion": "Lõi {version}",
   "@homeCoreVersion": {
-    "placeholders": {"version": {"type": "String"}}
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "homeCoreUnavailable": "Không dùng được lõi: {error}",
   "@homeCoreUnavailable": {
-    "placeholders": {"error": {"type": "String"}}
-  }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "createVault": "Tạo vault mới",
+  "pickVault": "Chọn file vault có sẵn",
+  "masterPassword": "Master password",
+  "repeatPassword": "Nhập lại master password",
+  "noRecovery": "Quên master password là mất toàn bộ dữ liệu, không có cách khôi phục.",
+  "create": "Tạo",
+  "passwordsDiffer": "Hai lần nhập không khớp",
+  "passwordTooWeak": "Password quá yếu. Hãy dùng một cụm từ dài hơn.",
+  "weakTitle": "Password hơi yếu",
+  "weakBody": "Vẫn dùng password này?",
+  "useAnyway": "Vẫn dùng",
+  "cancel": "Hủy",
+  "unlock": "Mở khóa",
+  "useBiometrics": "Dùng vân tay / khuôn mặt",
+  "otherVault": "Chọn vault khác",
+  "otherVaultTitle": "Bỏ vault này trên điện thoại?",
+  "otherVaultBody": "File trên Drive vẫn còn nguyên.",
+  "remove": "Bỏ",
+  "unlockPrompt": "Mở khóa rvault",
+  "enrollPrompt": "Xác nhận để bật mở khóa sinh trắc học",
+  "offerBiometrics": "Mở khóa nhanh bằng vân tay hoặc khuôn mặt?",
+  "enable": "Bật",
+  "notNow": "Để sau",
+  "lock": "Khóa",
+  "unlocked": "Vault đã mở",
+  "errorWrongPassword": "Sai password, hoặc file bị hỏng",
+  "errorUnsupportedVersion": "File do phiên bản mới hơn tạo. Hãy cập nhật app.",
+  "errorNotAVault": "File này không phải vault rvault",
+  "errorCloudUnreachable": "Không đọc được file trên Drive",
+  "errorBiometricsChanged": "Vân tay hoặc khuôn mặt đã thay đổi. Hãy nhập master password.",
+  "errorBiometricsLockout": "Thử quá nhiều lần. Hãy nhập master password.",
+  "errorUnknown": "Có lỗi xảy ra",
+  "cloudUnreachable": "Chưa đọc được Drive, đang dùng bản trên máy",
+  "cloudIncompatible": "File trên Drive không merge được, đang dùng bản trên máy",
+  "cloudUploadFailed": "Chưa tải lên được, dữ liệu vẫn nằm trên máy"
 }

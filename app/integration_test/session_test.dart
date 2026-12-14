@@ -1,0 +1,54 @@
+import 'dart:io';
+
+import 'package:app/src/core/bridge/vault_gateway.dart';
+import 'package:app/src/features/session/vault_repository.dart';
+import 'package:app/src/rust/api/types.dart';
+import 'package:app/src/rust/frb_generated.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+import '../test/support/fakes.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(RustLib.init);
+
+  testWidgets('create, reopen by password and by key with the real core', (
+    tester,
+  ) async {
+    const password = 'tabby-mortal-cradle-ostrich-unworn-salad';
+    final dir = Directory.systemTemp.createTempSync('rvault-it');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final documents = FakeDocuments();
+    final repository = VaultRepository(
+      documents,
+      BridgeVaultGateway(),
+      FakeSettings(),
+      FakeDirs(dir),
+    );
+
+    final created = (await repository.create(password))!;
+    expect(created.problem, isNull);
+    final key = await created.session.vaultKey();
+    created.session.dispose();
+
+    final byPassword = await repository.unlockWithPassword(password);
+    expect(byPassword.problem, isNull);
+    byPassword.session.dispose();
+
+    final byKey = await repository.unlockWithKey(key);
+    expect(byKey.problem, isNull);
+    byKey.session.dispose();
+
+    await expectLater(
+      repository.unlockWithPassword('not the password'),
+      throwsA(
+        isA<BridgeError>().having(
+          (e) => e.kind,
+          'kind',
+          ErrorKind.wrongPasswordOrCorrupted,
+        ),
+      ),
+    );
+  });
+}

@@ -242,3 +242,22 @@ fn unchanged_edit_is_not_a_modification() {
     assert!(!v.update_entry(id.clone(), same_as_login("Mail")).unwrap());
     assert_eq!(v.detail(id).unwrap().modified_at, before);
 }
+
+#[test]
+fn new_password_from_another_device_keeps_phone_edits() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = paths(&dir, "phone");
+    let laptop = paths(&dir, "laptop");
+    let mut v = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    std::fs::copy(&phone.vault_path, &laptop.vault_path).unwrap();
+    v.add_entry(login("Only on the phone")).unwrap();
+    v.save().unwrap();
+
+    let new_pw = "walnut-orbit-kettle-sunday-marble";
+    let mut other = open_with_password(paths(&dir, "laptop"), PW.into()).unwrap();
+    other.change_password(new_pw.into()).unwrap();
+    std::fs::copy(&laptop.vault_path, &phone.vault_path).unwrap();
+
+    let reopened = open_with_password(paths(&dir, "phone"), new_pw.into()).unwrap();
+    assert_eq!(reopened.list(None, None, false).len(), 1);
+}

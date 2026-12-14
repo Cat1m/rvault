@@ -44,8 +44,8 @@ class MainActivity : FlutterFragmentActivity() {
                 "saf.write" -> documents.write(call.argument("uri")!!, call.argument("bytes")!!, result)
                 "bio.status" -> result.success(biometrics.status())
                 "bio.hasKey" -> result.success(biometrics.hasKey())
-                "bio.save" -> biometrics.save(call.argument("secret")!!, call.argument("title")!!, result)
-                "bio.load" -> biometrics.load(call.argument("title")!!, result)
+                "bio.save" -> biometrics.save(call.argument("secret")!!, call.argument("title")!!, call.argument("cancel")!!, result)
+                "bio.load" -> biometrics.load(call.argument("title")!!, call.argument("cancel")!!, result)
                 "bio.clear" -> {
                     biometrics.clear()
                     result.success(null)

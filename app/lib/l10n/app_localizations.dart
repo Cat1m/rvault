@@ -109,6 +109,216 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không dùng được lõi: {error}'**
   String homeCoreUnavailable(String error);
+
+  /// No description provided for @createVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo vault mới'**
+  String get createVault;
+
+  /// No description provided for @pickVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn file vault có sẵn'**
+  String get pickVault;
+
+  /// No description provided for @masterPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Master password'**
+  String get masterPassword;
+
+  /// No description provided for @repeatPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lại master password'**
+  String get repeatPassword;
+
+  /// No description provided for @noRecovery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quên master password là mất toàn bộ dữ liệu, không có cách khôi phục.'**
+  String get noRecovery;
+
+  /// No description provided for @create.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo'**
+  String get create;
+
+  /// No description provided for @passwordsDiffer.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hai lần nhập không khớp'**
+  String get passwordsDiffer;
+
+  /// No description provided for @passwordTooWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Password quá yếu. Hãy dùng một cụm từ dài hơn.'**
+  String get passwordTooWeak;
+
+  /// No description provided for @weakTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Password hơi yếu'**
+  String get weakTitle;
+
+  /// No description provided for @weakBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn dùng password này?'**
+  String get weakBody;
+
+  /// No description provided for @useAnyway.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vẫn dùng'**
+  String get useAnyway;
+
+  /// No description provided for @cancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy'**
+  String get cancel;
+
+  /// No description provided for @unlock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khóa'**
+  String get unlock;
+
+  /// No description provided for @useBiometrics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng vân tay / khuôn mặt'**
+  String get useBiometrics;
+
+  /// No description provided for @otherVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn vault khác'**
+  String get otherVault;
+
+  /// No description provided for @otherVaultTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ vault này trên điện thoại?'**
+  String get otherVaultTitle;
+
+  /// No description provided for @otherVaultBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'File trên Drive vẫn còn nguyên.'**
+  String get otherVaultBody;
+
+  /// No description provided for @remove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ'**
+  String get remove;
+
+  /// No description provided for @unlockPrompt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khóa rvault'**
+  String get unlockPrompt;
+
+  /// No description provided for @enrollPrompt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận để bật mở khóa sinh trắc học'**
+  String get enrollPrompt;
+
+  /// No description provided for @offerBiometrics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khóa nhanh bằng vân tay hoặc khuôn mặt?'**
+  String get offerBiometrics;
+
+  /// No description provided for @enable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật'**
+  String get enable;
+
+  /// No description provided for @notNow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get notNow;
+
+  /// No description provided for @lock.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khóa'**
+  String get lock;
+
+  /// No description provided for @unlocked.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vault đã mở'**
+  String get unlocked;
+
+  /// No description provided for @errorWrongPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sai password, hoặc file bị hỏng'**
+  String get errorWrongPassword;
+
+  /// No description provided for @errorUnsupportedVersion.
+  ///
+  /// In vi, this message translates to:
+  /// **'File do phiên bản mới hơn tạo. Hãy cập nhật app.'**
+  String get errorUnsupportedVersion;
+
+  /// No description provided for @errorNotAVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'File này không phải vault rvault'**
+  String get errorNotAVault;
+
+  /// No description provided for @errorCloudUnreachable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được file trên Drive'**
+  String get errorCloudUnreachable;
+
+  /// No description provided for @errorBiometricsChanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vân tay hoặc khuôn mặt đã thay đổi. Hãy nhập master password.'**
+  String get errorBiometricsChanged;
+
+  /// No description provided for @errorBiometricsLockout.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử quá nhiều lần. Hãy nhập master password.'**
+  String get errorBiometricsLockout;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có lỗi xảy ra'**
+  String get errorUnknown;
+
+  /// No description provided for @cloudUnreachable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa đọc được Drive, đang dùng bản trên máy'**
+  String get cloudUnreachable;
+
+  /// No description provided for @cloudIncompatible.
+  ///
+  /// In vi, this message translates to:
+  /// **'File trên Drive không merge được, đang dùng bản trên máy'**
+  String get cloudIncompatible;
+
+  /// No description provided for @cloudUploadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải lên được, dữ liệu vẫn nằm trên máy'**
+  String get cloudUploadFailed;
 }
 
 class _AppLocalizationsDelegate

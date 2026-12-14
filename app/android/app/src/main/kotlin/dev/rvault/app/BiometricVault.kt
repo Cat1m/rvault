@@ -40,10 +40,10 @@ class BiometricVault(private val activity: FlutterFragmentActivity) {
         keyStore.deleteEntry(ALIAS)
     }
 
-    fun save(secret: ByteArray, title: String, result: MethodChannel.Result) {
+    fun save(secret: ByteArray, title: String, cancel: String, result: MethodChannel.Result) {
         clear()
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, newKey()) }
-        authenticate(title, cipher, result) {
+        authenticate(title, cancel, cipher, result) {
             prefs.edit()
                 .putString(IV, encode(it.iv))
                 .putString(DATA, encode(it.doFinal(secret)))
@@ -53,7 +53,7 @@ class BiometricVault(private val activity: FlutterFragmentActivity) {
         }
     }
 
-    fun load(title: String, result: MethodChannel.Result) {
+    fun load(title: String, cancel: String, result: MethodChannel.Result) {
         val iv = prefs.getString(IV, null)
         val data = prefs.getString(DATA, null)
         val key = keyStore.getKey(ALIAS, null) as SecretKey?
@@ -65,7 +65,7 @@ class BiometricVault(private val activity: FlutterFragmentActivity) {
             clear()
             throw NativeException("keyInvalidated", "biometrics changed on this device")
         }
-        authenticate(title, cipher, result) { it.doFinal(decode(data)) }
+        authenticate(title, cancel, cipher, result) { it.doFinal(decode(data)) }
     }
 
     private fun newKey(): SecretKey {
@@ -86,6 +86,7 @@ class BiometricVault(private val activity: FlutterFragmentActivity) {
 
     private fun authenticate(
         title: String,
+        cancel: String,
         cipher: Cipher,
         result: MethodChannel.Result,
         use: (Cipher) -> Any?,
@@ -113,7 +114,7 @@ class BiometricVault(private val activity: FlutterFragmentActivity) {
         }
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setNegativeButtonText(activity.getString(android.R.string.cancel))
+            .setNegativeButtonText(cancel)
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
             .build()
         BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
