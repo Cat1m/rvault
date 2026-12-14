@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../core/bridge/core_info.dart';
 
 class HomePage extends StatefulWidget {
@@ -16,14 +17,17 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('rvault')),
       body: Center(
         child: FutureBuilder<String>(
           future: _version,
           builder: (_, snapshot) => switch (snapshot) {
-            AsyncSnapshot(:final data?) => Text('core $data'),
-            AsyncSnapshot(:final error?) => Text('core unavailable: $error'),
+            AsyncSnapshot(:final data?) => Text(l10n.homeCoreVersion(data)),
+            AsyncSnapshot(:final error?) => Text(
+              l10n.homeCoreUnavailable('$error'),
+            ),
             _ => const CircularProgressIndicator(),
           },
         ),

@@ -1,0 +1,11 @@
+{
+  "@@locale": "vi",
+  "homeCoreVersion": "Lõi {version}",
+  "@homeCoreVersion": {
+    "placeholders": {"version": {"type": "String"}}
+  },
+  "homeCoreUnavailable": "Không dùng được lõi: {error}",
+  "@homeCoreUnavailable": {
+    "placeholders": {"error": {"type": "String"}}
+  }
+}

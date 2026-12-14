@@ -1,0 +1,5 @@
+{
+  "@@locale": "en",
+  "homeCoreVersion": "Core {version}",
+  "homeCoreUnavailable": "Core unavailable: {error}"
+}
