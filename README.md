@@ -3,6 +3,11 @@
 Personal password manager: one encrypted file, synced through any cloud folder, merged automatically
 when several devices edit it. Rust core shared by a CLI and a Flutter app. Full spec: [docs/DESIGN.md](docs/DESIGN.md).
 
+> **Unaudited personal project.** Nothing cryptographic is home-made: it uses reviewed RustCrypto primitives
+> (Argon2id, XChaCha20-Poly1305), but rvault itself has not been audited. Use it for real secrets at your own risk,
+> and keep your own backups. Files under `test-vectors/` and `crates/vault-bridge/fixtures/` are test data with a
+> public test password: never use them for real.
+
 Status: **M1** (`crates/vault-core`), **M2** (`crates/vault-cli`, the `rvault` command) and **M3** (`app/`, the
 Android app) done. iOS, import/export and autofill are not started.
 
@@ -112,6 +117,11 @@ Use a test vault and a test password only.
   sync service ever overwrites the shared file with a stale copy, the next `rvault` command restores this
   device's changes from the mirror, saves them back and says so. Replacing the vault with an older file by
   hand therefore does not make devices forget newer entries; use `rvault backup restore` for that.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your option.
+The EFF wordlist keeps its own license, see below.
 
 ## Third-party data
 
