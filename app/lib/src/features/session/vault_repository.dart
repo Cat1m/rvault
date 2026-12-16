@@ -97,6 +97,32 @@ class VaultRepository {
     return _merge(session, remote);
   }
 
+  Future<CloudProblem?> save(VaultSession session) async {
+    final document = (await settings.document())!;
+    final remote = await _readRemote();
+    CloudProblem? problem;
+    if (remote == null) {
+      problem = CloudProblem.unreachable;
+    } else {
+      try {
+        await session.pull(remote: remote);
+      } on BridgeError {
+        problem = CloudProblem.incompatible;
+      }
+    }
+    await session.save();
+    if (problem != null) return problem;
+    try {
+      await documents.write(document.uri, await session.fileBytes());
+      await session.verifyUpload(uploaded: await documents.read(document.uri));
+    } on NativeError {
+      return CloudProblem.uploadFailed;
+    } on BridgeError {
+      return CloudProblem.uploadFailed;
+    }
+    return null;
+  }
+
   Future<Opened> unlockWithKey(Uint8List key) async {
     final session = await gateway.openWithKey(await _paths(), key);
     return _merge(session, await _readRemote());

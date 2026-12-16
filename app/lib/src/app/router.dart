@@ -8,6 +8,7 @@ import '../core/bridge/vault_gateway.dart';
 import '../core/native/device.dart';
 import '../core/native/url_opener.dart';
 import '../features/entries/detail_page.dart';
+import '../features/entries/editor_page.dart';
 import '../features/entries/entries_page.dart';
 import '../features/session/onboarding_page.dart';
 import '../features/session/session_cubit.dart';
@@ -54,9 +55,21 @@ GoRouter createRouter(GetIt di) {
         },
         routes: [
           GoRoute(
+            path: 'entry/new',
+            builder: (_, _) => switch (session.state) {
+              SessionUnlocked(:final session) => EditorPage(
+                session: di<SessionCubit>(),
+                vault: session,
+                gateway: di<VaultGateway>(),
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+          GoRoute(
             path: 'entry/:id',
             builder: (_, state) => switch (session.state) {
               SessionUnlocked(:final session) => DetailPage(
+                session: di<SessionCubit>(),
                 vault: session,
                 id: state.pathParameters['id']!,
                 clipboard: di<SecureClipboard>(),
@@ -64,6 +77,20 @@ GoRouter createRouter(GetIt di) {
               ),
               _ => const SizedBox.shrink(),
             },
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) => switch (session.state) {
+                  SessionUnlocked(:final session) => EditorPage(
+                    session: di<SessionCubit>(),
+                    vault: session,
+                    gateway: di<VaultGateway>(),
+                    id: state.pathParameters['id'],
+                  ),
+                  _ => const SizedBox.shrink(),
+                },
+              ),
+            ],
           ),
         ],
       ),

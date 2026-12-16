@@ -15,7 +15,6 @@ class AutoLock extends StatefulWidget {
 }
 
 class _AutoLockState extends State<AutoLock> with WidgetsBindingObserver {
-  late DateTime _lastInput = widget.session.now();
   DateTime? _leftAt;
   late final Timer _idleCheck;
 
@@ -42,7 +41,7 @@ class _AutoLockState extends State<AutoLock> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         final leftAt = _leftAt;
         _leftAt = null;
-        _lastInput = now;
+        widget.session.touch();
         if (leftAt != null &&
             widget.session.policy.lockOnResume(leftAt: leftAt, now: now)) {
           widget.session.lock();
@@ -54,13 +53,13 @@ class _AutoLockState extends State<AutoLock> with WidgetsBindingObserver {
 
   void _onTick() {
     final idle = widget.session.policy.lockOnIdle(
-      lastInput: _lastInput,
+      lastInput: widget.session.lastInput,
       now: widget.session.now(),
     );
     if (idle) widget.session.lock();
   }
 
-  void _touched(PointerEvent _) => _lastInput = widget.session.now();
+  void _touched(PointerEvent _) => widget.session.touch();
 
   @override
   Widget build(BuildContext context) => Listener(

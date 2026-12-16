@@ -409,6 +409,186 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã sao chép, sẽ xóa sau {seconds} giây'**
   String copiedAutoClear(int seconds);
+
+  /// No description provided for @addEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm mục'**
+  String get addEntry;
+
+  /// No description provided for @editEntry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa mục'**
+  String get editEntry;
+
+  /// No description provided for @save.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lưu'**
+  String get save;
+
+  /// No description provided for @fieldTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiêu đề'**
+  String get fieldTitle;
+
+  /// No description provided for @urlsLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa chỉ web (mỗi dòng một địa chỉ)'**
+  String get urlsLabel;
+
+  /// No description provided for @tagsLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thẻ (cách nhau bằng dấu phẩy)'**
+  String get tagsLabel;
+
+  /// No description provided for @totpLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết TOTP (otpauth://)'**
+  String get totpLink;
+
+  /// No description provided for @keepIfEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để trống để giữ nguyên'**
+  String get keepIfEmpty;
+
+  /// No description provided for @favorite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yêu thích'**
+  String get favorite;
+
+  /// No description provided for @secureNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ghi chú bảo mật (không có password)'**
+  String get secureNote;
+
+  /// No description provided for @titleRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần có tiêu đề'**
+  String get titleRequired;
+
+  /// No description provided for @invalidTotp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Liên kết TOTP không hợp lệ'**
+  String get invalidTotp;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không lưu được. Hãy thử lại.'**
+  String get saveFailed;
+
+  /// No description provided for @edit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sửa'**
+  String get edit;
+
+  /// No description provided for @delete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa'**
+  String get delete;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa mục này?'**
+  String get deleteTitle;
+
+  /// No description provided for @deleteBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mục sẽ biến mất trên mọi thiết bị sau khi đồng bộ.'**
+  String get deleteBody;
+
+  /// No description provided for @generatePassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo password'**
+  String get generatePassword;
+
+  /// No description provided for @generatorTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bộ tạo password'**
+  String get generatorTitle;
+
+  /// No description provided for @modePassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ký tự ngẫu nhiên'**
+  String get modePassword;
+
+  /// No description provided for @modePassphrase.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cụm từ'**
+  String get modePassphrase;
+
+  /// No description provided for @symbols.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ký tự đặc biệt'**
+  String get symbols;
+
+  /// No description provided for @regenerate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo lại'**
+  String get regenerate;
+
+  /// No description provided for @useThis.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng password này'**
+  String get useThis;
+
+  /// No description provided for @strengthTooWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá yếu'**
+  String get strengthTooWeak;
+
+  /// No description provided for @strengthWeak.
+  ///
+  /// In vi, this message translates to:
+  /// **'Yếu'**
+  String get strengthWeak;
+
+  /// No description provided for @strengthStrong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mạnh'**
+  String get strengthStrong;
+
+  /// No description provided for @lengthLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Độ dài: {n}'**
+  String lengthLabel(int n);
+
+  /// No description provided for @wordsLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số từ: {n}'**
+  String wordsLabel(int n);
+
+  /// No description provided for @entropyLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{bits} bit entropy'**
+  String entropyLabel(String bits);
 }
 
 class _AppLocalizationsDelegate

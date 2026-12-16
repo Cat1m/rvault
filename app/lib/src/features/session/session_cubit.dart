@@ -86,6 +86,19 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
+  late DateTime lastInput = now();
+
+  void touch() => lastInput = now();
+
+  Future<void> persist() async {
+    final current = state;
+    if (current is! SessionUnlocked) return;
+    final problem = await repository.save(current.session);
+    if (state case final SessionUnlocked latest) {
+      emit(latest.copyWith(problem: problem));
+    }
+  }
+
   Future<void> lock() async {
     if (state case SessionUnlocked(:final session)) {
       await _locked();

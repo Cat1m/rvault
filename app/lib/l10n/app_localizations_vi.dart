@@ -176,4 +176,100 @@ class AppLocalizationsVi extends AppLocalizations {
   String copiedAutoClear(int seconds) {
     return 'Đã sao chép, sẽ xóa sau $seconds giây';
   }
+
+  @override
+  String get addEntry => 'Thêm mục';
+
+  @override
+  String get editEntry => 'Sửa mục';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get fieldTitle => 'Tiêu đề';
+
+  @override
+  String get urlsLabel => 'Địa chỉ web (mỗi dòng một địa chỉ)';
+
+  @override
+  String get tagsLabel => 'Thẻ (cách nhau bằng dấu phẩy)';
+
+  @override
+  String get totpLink => 'Liên kết TOTP (otpauth://)';
+
+  @override
+  String get keepIfEmpty => 'Để trống để giữ nguyên';
+
+  @override
+  String get favorite => 'Yêu thích';
+
+  @override
+  String get secureNote => 'Ghi chú bảo mật (không có password)';
+
+  @override
+  String get titleRequired => 'Cần có tiêu đề';
+
+  @override
+  String get invalidTotp => 'Liên kết TOTP không hợp lệ';
+
+  @override
+  String get saveFailed => 'Không lưu được. Hãy thử lại.';
+
+  @override
+  String get edit => 'Sửa';
+
+  @override
+  String get delete => 'Xóa';
+
+  @override
+  String get deleteTitle => 'Xóa mục này?';
+
+  @override
+  String get deleteBody => 'Mục sẽ biến mất trên mọi thiết bị sau khi đồng bộ.';
+
+  @override
+  String get generatePassword => 'Tạo password';
+
+  @override
+  String get generatorTitle => 'Bộ tạo password';
+
+  @override
+  String get modePassword => 'Ký tự ngẫu nhiên';
+
+  @override
+  String get modePassphrase => 'Cụm từ';
+
+  @override
+  String get symbols => 'Ký tự đặc biệt';
+
+  @override
+  String get regenerate => 'Tạo lại';
+
+  @override
+  String get useThis => 'Dùng password này';
+
+  @override
+  String get strengthTooWeak => 'Quá yếu';
+
+  @override
+  String get strengthWeak => 'Yếu';
+
+  @override
+  String get strengthStrong => 'Mạnh';
+
+  @override
+  String lengthLabel(int n) {
+    return 'Độ dài: $n';
+  }
+
+  @override
+  String wordsLabel(int n) {
+    return 'Số từ: $n';
+  }
+
+  @override
+  String entropyLabel(String bits) {
+    return '$bits bit entropy';
+  }
 }

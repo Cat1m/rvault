@@ -72,5 +72,56 @@
         "type": "int"
       }
     }
+  },
+  "addEntry": "Thêm mục",
+  "editEntry": "Sửa mục",
+  "save": "Lưu",
+  "fieldTitle": "Tiêu đề",
+  "urlsLabel": "Địa chỉ web (mỗi dòng một địa chỉ)",
+  "tagsLabel": "Thẻ (cách nhau bằng dấu phẩy)",
+  "totpLink": "Liên kết TOTP (otpauth://)",
+  "keepIfEmpty": "Để trống để giữ nguyên",
+  "favorite": "Yêu thích",
+  "secureNote": "Ghi chú bảo mật (không có password)",
+  "titleRequired": "Cần có tiêu đề",
+  "invalidTotp": "Liên kết TOTP không hợp lệ",
+  "saveFailed": "Không lưu được. Hãy thử lại.",
+  "edit": "Sửa",
+  "delete": "Xóa",
+  "deleteTitle": "Xóa mục này?",
+  "deleteBody": "Mục sẽ biến mất trên mọi thiết bị sau khi đồng bộ.",
+  "generatePassword": "Tạo password",
+  "generatorTitle": "Bộ tạo password",
+  "modePassword": "Ký tự ngẫu nhiên",
+  "modePassphrase": "Cụm từ",
+  "symbols": "Ký tự đặc biệt",
+  "regenerate": "Tạo lại",
+  "useThis": "Dùng password này",
+  "strengthTooWeak": "Quá yếu",
+  "strengthWeak": "Yếu",
+  "strengthStrong": "Mạnh",
+  "lengthLabel": "Độ dài: {n}",
+  "wordsLabel": "Số từ: {n}",
+  "entropyLabel": "{bits} bit entropy",
+  "@lengthLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@wordsLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@entropyLabel": {
+    "placeholders": {
+      "bits": {
+        "type": "String"
+      }
+    }
   }
 }

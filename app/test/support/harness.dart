@@ -21,6 +21,8 @@ class AppHarness {
   AppHarness({List<EntryItem> items = const []}) {
     vault = fakeSession(items: items);
     registerFallbackValue(DateTime(2000));
+    registerFallbackValue(FakeSession());
+    when(() => repository.save(any())).thenAnswer((_) async => null);
     when(repository.document).thenAnswer(
       (_) async => const VaultDocument(uri: 'content://v', name: 'my.rvault'),
     );
@@ -36,6 +38,7 @@ class AppHarness {
   }
 
   final repository = MockRepository();
+  final gateway = FakeGateway();
   final clipboard = FakeClipboard();
   final opener = FakeUrlOpener();
   late final FakeSession vault;
@@ -48,7 +51,7 @@ class AppHarness {
     final di = GetIt.asNewInstance();
     setupDependencies(di);
     di.allowReassignment = true;
-    di.registerSingleton<VaultGateway>(FakeGateway());
+    di.registerSingleton<VaultGateway>(gateway);
     di.registerSingleton<SecureClipboard>(clipboard);
     di.registerSingleton<UrlOpener>(opener);
     final biometrics = FakeBiometrics()

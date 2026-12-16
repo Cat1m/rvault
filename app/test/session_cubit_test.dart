@@ -134,4 +134,25 @@ void main() {
     expect(cubit.state, const SessionState.noVault());
     expect(biometrics.stored, isNull);
   });
+
+  test('a failed upload after an edit shows in the state', () async {
+    await cubit.unlock('old');
+    documents.failWrites = true;
+
+    await cubit.persist();
+
+    expect(unlocked().problem, CloudProblem.uploadFailed);
+  });
+
+  test('a clean save clears an earlier Drive problem', () async {
+    documents.offline = true;
+    File('${dir.path}/vault.rvault').writeAsBytesSync([1]);
+    await cubit.unlock('old');
+    expect(unlocked().problem, CloudProblem.unreachable);
+    documents.offline = false;
+
+    await cubit.persist();
+
+    expect(unlocked().problem, isNull);
+  });
 }

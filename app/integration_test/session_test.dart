@@ -51,4 +51,41 @@ void main() {
       ),
     );
   });
+
+  testWidgets('an added entry survives save, upload and a second open', (
+    tester,
+  ) async {
+    const password = 'tabby-mortal-cradle-ostrich-unworn-salad';
+    final dir = Directory.systemTemp.createTempSync('rvault-it');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final documents = FakeDocuments();
+    final repository = VaultRepository(
+      documents,
+      BridgeVaultGateway(),
+      FakeSettings(),
+      FakeDirs(dir),
+    );
+    final created = (await repository.create(password))!;
+
+    final id = await created.session.addEntry(
+      entry: const NewEntry(
+        isSecureNote: false,
+        title: 'Mail',
+        username: 'alice',
+        password: 's3cret',
+        urls: [],
+        tags: [],
+        notes: '',
+        totpUri: '',
+        favorite: false,
+      ),
+    );
+    expect(await repository.save(created.session), isNull);
+    created.session.dispose();
+
+    File('${dir.path}/vault.rvault').deleteSync();
+    final reopened = await repository.unlockWithPassword(password);
+    expect(await reopened.session.revealPassword(id: id), 's3cret');
+    reopened.session.dispose();
+  });
 }

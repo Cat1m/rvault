@@ -108,6 +108,8 @@ class FakeDocuments implements VaultDocuments {
   VaultDocument? chosen = const VaultDocument(uri: 'content://v', name: 'v');
   Uint8List? remote;
   bool offline = false;
+  bool failWrites = false;
+  int writes = 0;
 
   @override
   Future<VaultDocument?> pick() async => chosen;
@@ -123,7 +125,8 @@ class FakeDocuments implements VaultDocuments {
 
   @override
   Future<void> write(String uri, Uint8List bytes) async {
-    if (offline) throw const NativeError(NativeErrorKind.io);
+    writes++;
+    if (offline || failWrites) throw const NativeError(NativeErrorKind.io);
     remote = bytes;
   }
 }
@@ -160,6 +163,9 @@ class FakeDirs implements AppDirs {
 class FakeGateway implements VaultGateway {
   final Map<String, int> passwords = {'old': 1, 'new': 2};
   FakeSession session = fakeSession();
+  int? lastLength;
+  bool? lastSymbols;
+  int? lastWords;
 
   @override
   Future<VaultSession> create(LocalPaths paths, String password) async {
@@ -180,6 +186,22 @@ class FakeGateway implements VaultGateway {
   @override
   Future<VaultSession> openWithKey(LocalPaths paths, Uint8List key) async =>
       session;
+
+  @override
+  Future<Generated> generatePassword(int length, bool symbols) async {
+    lastLength = length;
+    lastSymbols = symbols;
+    return Generated(value: 'x' * length, entropyBits: length * 5);
+  }
+
+  @override
+  Future<Generated> generatePassphrase(int words) async {
+    lastWords = words;
+    return Generated(
+      value: List.filled(words, 'word').join('-'),
+      entropyBits: words * 12.9,
+    );
+  }
 
   @override
   Future<String> newDeviceId() async => 'device-1';

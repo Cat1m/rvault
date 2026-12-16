@@ -25,6 +25,7 @@ class DetailCubit extends Cubit<DetailState> {
   Timer? _ticker;
 
   Future<void> load() async {
+    _ticker?.cancel();
     final EntryDetail detail;
     try {
       detail = await session.detail(id: id);

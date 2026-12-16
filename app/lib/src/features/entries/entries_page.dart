@@ -23,6 +23,11 @@ class EntriesPage extends StatefulWidget {
 class _EntriesPageState extends State<EntriesPage> {
   late final EntriesCubit _entries = EntriesCubit(widget.vault)..load();
 
+  Future<void> _open(String location) async {
+    await context.push(location);
+    await _entries.load();
+  }
+
   @override
   void dispose() {
     _entries.close();
@@ -49,6 +54,12 @@ class _EntriesPageState extends State<EntriesPage> {
               onPressed: widget.session.lock,
             ),
           ],
+        ),
+        floatingActionButton: FloatingActionButton(
+          key: const Key('add-entry'),
+          tooltip: l10n.addEntry,
+          onPressed: () => _open('/home/entry/new'),
+          child: const Icon(Icons.add),
         ),
         body: Column(
           children: [
@@ -85,7 +96,9 @@ class _EntriesPageState extends State<EntriesPage> {
                   ],
                 ),
               ),
-            Expanded(child: _EntryList(state: state)),
+            Expanded(
+              child: _EntryList(state: state, onOpen: _open),
+            ),
           ],
         ),
       ),
@@ -94,9 +107,10 @@ class _EntriesPageState extends State<EntriesPage> {
 }
 
 class _EntryList extends StatelessWidget {
-  const _EntryList({required this.state});
+  const _EntryList({required this.state, required this.onOpen});
 
   final EntriesState state;
+  final void Function(String location) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +130,7 @@ class _EntryList extends StatelessWidget {
           title: Text(entry.title),
           subtitle: entry.username == null ? null : Text(entry.username!),
           trailing: entry.favorite ? const Icon(Icons.star) : null,
-          onTap: () => context.push('/home/entry/${entry.id}'),
+          onTap: () => onOpen('/home/entry/${entry.id}'),
         );
       },
     );

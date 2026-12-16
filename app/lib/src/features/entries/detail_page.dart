@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../core/native/device.dart';
@@ -7,17 +8,22 @@ import '../../core/native/url_opener.dart';
 import '../../rust/api/types.dart';
 import '../../rust/api/vault.dart';
 import 'detail_cubit.dart';
+import '../session/session_cubit.dart';
 import 'detail_state.dart';
+import 'editor_cubit.dart';
+import 'editor_state.dart';
 
 class DetailPage extends StatefulWidget {
   const DetailPage({
     super.key,
+    required this.session,
     required this.vault,
     required this.id,
     required this.clipboard,
     required this.opener,
   });
 
+  final SessionCubit session;
   final VaultSession vault;
   final String id;
   final SecureClipboard clipboard;
@@ -52,6 +58,48 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  Future<void> _edit() async {
+    await context.push('/home/entry/${widget.id}/edit');
+    await _cubit.load();
+  }
+
+  Future<void> _delete() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.deleteTitle),
+        content: Text(l10n.deleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final editor = EditorCubit(
+      widget.vault,
+      widget.session.persist,
+      id: widget.id,
+    );
+    await editor.delete();
+    final saved = editor.state is EditorSaved;
+    await editor.close();
+    if (saved) {
+      router.pop();
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+    }
+  }
+
   Future<void> _open(String url) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -81,7 +129,23 @@ class _DetailPageState extends State<DetailPage> {
   Widget _loaded(BuildContext context, AppLocalizations l10n, DetailLoaded s) {
     final item = s.detail.item;
     return Scaffold(
-      appBar: AppBar(title: Text(item.title)),
+      appBar: AppBar(
+        title: Text(item.title),
+        actions: [
+          IconButton(
+            key: const Key('edit-entry'),
+            icon: const Icon(Icons.edit),
+            tooltip: l10n.edit,
+            onPressed: _edit,
+          ),
+          IconButton(
+            key: const Key('delete-entry'),
+            icon: const Icon(Icons.delete),
+            tooltip: l10n.delete,
+            onPressed: _delete,
+          ),
+        ],
+      ),
       body: ListView(
         children: [
           if (item.username != null)

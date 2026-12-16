@@ -13,6 +13,8 @@ abstract interface class VaultGateway {
   Future<vault.VaultSession> openWithKey(LocalPaths paths, Uint8List key);
   Future<String> newDeviceId();
   Future<Strength> assessStrength(String password);
+  Future<Generated> generatePassword(int length, bool symbols);
+  Future<Generated> generatePassphrase(int words);
 }
 
 class BridgeVaultGateway implements VaultGateway {
@@ -36,4 +38,12 @@ class BridgeVaultGateway implements VaultGateway {
   @override
   Future<Strength> assessStrength(String password) =>
       tools.assessStrength(password: password);
+
+  @override
+  Future<Generated> generatePassword(int length, bool symbols) =>
+      tools.generatePassword(length: length, symbols: symbols);
+
+  @override
+  Future<Generated> generatePassphrase(int words) =>
+      tools.generatePassphrase(words: words);
 }

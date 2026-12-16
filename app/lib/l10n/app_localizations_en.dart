@@ -178,4 +178,101 @@ class AppLocalizationsEn extends AppLocalizations {
   String copiedAutoClear(int seconds) {
     return 'Copied, will be cleared in $seconds seconds';
   }
+
+  @override
+  String get addEntry => 'Add entry';
+
+  @override
+  String get editEntry => 'Edit entry';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get fieldTitle => 'Title';
+
+  @override
+  String get urlsLabel => 'Websites (one per line)';
+
+  @override
+  String get tagsLabel => 'Tags (separated by commas)';
+
+  @override
+  String get totpLink => 'TOTP link (otpauth://)';
+
+  @override
+  String get keepIfEmpty => 'Leave empty to keep it';
+
+  @override
+  String get favorite => 'Favorite';
+
+  @override
+  String get secureNote => 'Secure note (no password)';
+
+  @override
+  String get titleRequired => 'A title is required';
+
+  @override
+  String get invalidTotp => 'The TOTP link is not valid';
+
+  @override
+  String get saveFailed => 'Could not save. Try again.';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get deleteTitle => 'Delete this entry?';
+
+  @override
+  String get deleteBody =>
+      'The entry disappears on every device after syncing.';
+
+  @override
+  String get generatePassword => 'Generate password';
+
+  @override
+  String get generatorTitle => 'Password generator';
+
+  @override
+  String get modePassword => 'Random characters';
+
+  @override
+  String get modePassphrase => 'Passphrase';
+
+  @override
+  String get symbols => 'Symbols';
+
+  @override
+  String get regenerate => 'Regenerate';
+
+  @override
+  String get useThis => 'Use this password';
+
+  @override
+  String get strengthTooWeak => 'Too weak';
+
+  @override
+  String get strengthWeak => 'Weak';
+
+  @override
+  String get strengthStrong => 'Strong';
+
+  @override
+  String lengthLabel(int n) {
+    return 'Length: $n';
+  }
+
+  @override
+  String wordsLabel(int n) {
+    return 'Words: $n';
+  }
+
+  @override
+  String entropyLabel(String bits) {
+    return '$bits bits of entropy';
+  }
 }

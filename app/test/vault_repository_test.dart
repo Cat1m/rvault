@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:app/src/features/session/vault_repository.dart';
+import 'package:app/src/rust/api/types.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -123,5 +124,56 @@ void main() {
 
     expect(local().existsSync(), isFalse);
     expect(settings.password, isNull);
+  });
+
+  group('save', () {
+    test('merges Drive, saves on the phone and uploads', () async {
+      final session = gateway.session;
+
+      expect(await repository.save(session), isNull);
+
+      verifyInOrder([
+        () => session.pull(remote: file(1)),
+        session.save,
+        session.fileBytes,
+      ]);
+      expect(documents.remote, [7, 7]);
+    });
+
+    test('with Drive unreadable it saves locally and never uploads', () async {
+      documents.offline = true;
+
+      expect(await repository.save(gateway.session), CloudProblem.unreachable);
+
+      verify(gateway.session.save).called(1);
+      expect(documents.writes, 0);
+    });
+
+    test('a Drive file that cannot be merged is not overwritten', () async {
+      when(() => gateway.session.pull(remote: any(named: 'remote'))).thenThrow(
+        const BridgeError(kind: ErrorKind.invalidInput, message: 'format'),
+      );
+
+      expect(await repository.save(gateway.session), CloudProblem.incompatible);
+
+      verify(gateway.session.save).called(1);
+      expect(documents.writes, 0);
+    });
+
+    test('a failed upload keeps the edit on the phone', () async {
+      documents.failWrites = true;
+
+      expect(await repository.save(gateway.session), CloudProblem.uploadFailed);
+
+      verify(gateway.session.save).called(1);
+    });
+
+    test('an upload that reads back wrong is reported', () async {
+      when(
+        () => gateway.session.verifyUpload(uploaded: any(named: 'uploaded')),
+      ).thenThrow(const BridgeError(kind: ErrorKind.io, message: 'trailing'));
+
+      expect(await repository.save(gateway.session), CloudProblem.uploadFailed);
+    });
   });
 }
