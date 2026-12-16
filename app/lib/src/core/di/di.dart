@@ -10,6 +10,7 @@ import '../native/biometric_store.dart';
 import '../native/device.dart';
 import '../native/url_opener.dart';
 import '../native/vault_documents.dart';
+import '../settings/settings_cubit.dart';
 import '../settings/settings_store.dart';
 
 void setupDependencies(GetIt di) {
@@ -22,6 +23,7 @@ void setupDependencies(GetIt di) {
   di.registerLazySingleton<UrlOpener>(ExternalUrlOpener.new);
   di.registerLazySingleton<SettingsStore>(PrefsSettingsStore.new);
   di.registerLazySingleton(() => VaultRepository(di(), di(), di(), di()));
-  di.registerLazySingleton(() => SessionCubit(di(), di()));
+  di.registerLazySingleton(() => SettingsCubit(di()));
+  di.registerLazySingleton(() => SessionCubit(di(), di(), di()));
   di.registerLazySingleton<GoRouter>(() => createRouter(di));
 }

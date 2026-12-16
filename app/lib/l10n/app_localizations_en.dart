@@ -275,4 +275,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String entropyLabel(String bits) {
     return '$bits bits of entropy';
   }
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get sectionSecurity => 'Security';
+
+  @override
+  String get sectionVault => 'Vault';
+
+  @override
+  String get lockAfterBackground => 'Lock after leaving the app';
+
+  @override
+  String get lockAfterIdle => 'Lock when not touched';
+
+  @override
+  String get clipboardClear => 'Clear the clipboard after';
+
+  @override
+  String get passwordEvery => 'Ask for the master password again after';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get changePassword => 'Change master password';
+
+  @override
+  String get newPassword => 'New master password';
+
+  @override
+  String get passwordChanged => 'Master password changed';
+
+  @override
+  String get needDrive =>
+      'Drive must be reachable to change the master password';
+
+  @override
+  String get passwordNotUploaded =>
+      'Not uploaded to Drive yet. Stay connected and change the master password again.';
+
+  @override
+  String get mergeCopy => 'Merge from another file';
+
+  @override
+  String get mergeCopyHint =>
+      'Pick a copy of this vault, for example a conflict file';
+
+  @override
+  String get nothingNew => 'Nothing new in this file';
+
+  @override
+  String get notACopy => 'This file is not a copy of this vault';
+
+  @override
+  String get backups => 'Backups on this phone';
+
+  @override
+  String get noBackups => 'No backups yet';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get restoreTitle => 'Restore this backup?';
+
+  @override
+  String get restoreBody =>
+      'Newer changes from other devices are merged back in, so restoring cannot erase them.';
+
+  @override
+  String get restored => 'Restored';
+
+  @override
+  String secondsLabel(int n) {
+    return '$n seconds';
+  }
+
+  @override
+  String minutesLabel(int n) {
+    return '$n minutes';
+  }
+
+  @override
+  String daysLabel(int n) {
+    return '$n days';
+  }
+
+  @override
+  String mergedChanges(int n) {
+    return 'Merged $n changes';
+  }
 }

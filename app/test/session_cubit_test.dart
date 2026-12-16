@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:app/src/core/native/biometric_store.dart';
 import 'package:app/src/core/native/native_channel.dart';
+import 'package:app/src/core/settings/settings_cubit.dart';
 import 'package:app/src/features/session/session_cubit.dart';
 import 'package:app/src/features/session/session_state.dart';
 import 'package:app/src/features/session/vault_repository.dart';
@@ -29,6 +30,7 @@ void main() {
     cubit = SessionCubit(
       VaultRepository(documents, gateway, settings, FakeDirs(dir)),
       biometrics,
+      SettingsCubit(settings),
       now: () => today,
     );
   });
@@ -154,5 +156,41 @@ void main() {
     await cubit.persist();
 
     expect(unlocked().problem, isNull);
+  });
+
+  test('a new master password restarts the 14 day clock', () async {
+    await cubit.unlock('old');
+    settings.password = today.subtract(const Duration(days: 13));
+
+    await cubit.changePassword('new');
+
+    expect(settings.password, today);
+  });
+
+  test(
+    'a failed upload after changing the password shows in the state',
+    () async {
+      await cubit.unlock('old');
+      documents.failWrites = true;
+
+      await cubit.changePassword('new');
+
+      expect(unlocked().problem, CloudProblem.uploadFailed);
+    },
+  );
+
+  test('merging another copy reports how many changes it brought', () async {
+    await cubit.unlock('old');
+    when(() => gateway.session.mergeCopy(copy: any(named: 'copy')))
+        .thenAnswer((_) async => 2);
+
+    expect(await cubit.mergeAnother(), 2);
+  });
+
+  test('cancelling the picker is not a merge', () async {
+    await cubit.unlock('old');
+    documents.chosen = null;
+
+    expect(await cubit.mergeAnother(), isNull);
   });
 }

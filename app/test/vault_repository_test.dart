@@ -176,4 +176,85 @@ void main() {
       expect(await repository.save(gateway.session), CloudProblem.uploadFailed);
     });
   });
+
+  group('change password', () {
+    test('is refused when Drive cannot be read', () async {
+      documents.offline = true;
+
+      await expectLater(
+        repository.changePassword(gateway.session, 'new'),
+        throwsA(isA<CloudUnreachable>()),
+      );
+
+      verifyNever(
+        () => gateway.session.changePassword(
+          newPassword: any(named: 'newPassword'),
+        ),
+      );
+      expect(documents.writes, 0);
+    });
+
+    test('merges Drive first, then uploads without pulling again', () async {
+      final session = gateway.session;
+
+      expect(await repository.changePassword(session, 'new'), isNull);
+
+      verifyInOrder([
+        () => session.pull(remote: file(1)),
+        () => session.changePassword(newPassword: 'new'),
+        session.fileBytes,
+      ]);
+      verifyNever(() => session.pull(remote: any(named: 'remote')));
+      expect(documents.remote, [7, 7]);
+    });
+
+    test('reports a failed upload after the change', () async {
+      documents.failWrites = true;
+
+      expect(
+        await repository.changePassword(gateway.session, 'new'),
+        CloudProblem.uploadFailed,
+      );
+    });
+  });
+
+  group('merge another copy', () {
+    test('saves and uploads when the copy brought changes', () async {
+      when(() => gateway.session.mergeCopy(copy: any(named: 'copy')))
+          .thenAnswer((_) async => 3);
+
+      final outcome = await repository.mergeCopy(gateway.session);
+
+      expect(outcome?.changed, 3);
+      expect(outcome?.problem, isNull);
+      verify(gateway.session.save).called(1);
+      expect(documents.remote, [7, 7]);
+    });
+
+    test('a copy with nothing new leaves Drive alone', () async {
+      final outcome = await repository.mergeCopy(gateway.session);
+
+      expect(outcome?.changed, 0);
+      verifyNever(gateway.session.save);
+      expect(documents.writes, 0);
+    });
+
+    test('cancelling the picker merges nothing', () async {
+      documents.chosen = null;
+
+      expect(await repository.mergeCopy(gateway.session), isNull);
+      verifyNever(() => gateway.session.mergeCopy(copy: any(named: 'copy')));
+    });
+  });
+
+  test('restoring a backup is followed by a normal save', () async {
+    final session = gateway.session;
+
+    expect(await repository.restoreBackup(session, '/b/1.rvault'), isNull);
+
+    verifyInOrder([
+      () => session.restoreBackup(path: '/b/1.rvault'),
+      session.save,
+    ]);
+  });
 }

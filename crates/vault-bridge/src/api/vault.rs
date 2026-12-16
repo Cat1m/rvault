@@ -265,6 +265,10 @@ impl VaultSession {
         Ok(self.vault.pull(&remote)?.entries_changed as u32)
     }
 
+    pub fn merge_copy(&mut self, copy: Vec<u8>) -> Result<u32, BridgeError> {
+        Ok(self.vault.merge_copy(&copy)?.entries_changed as u32)
+    }
+
     pub fn file_bytes(&self) -> Result<Vec<u8>, BridgeError> {
         Ok(self.vault.file_bytes()?)
     }

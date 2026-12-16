@@ -1,10 +1,12 @@
 import 'package:app/src/app/rvault_app.dart';
+import 'package:app/src/core/bridge/core_info.dart';
 import 'package:app/src/core/bridge/vault_gateway.dart';
 import 'package:app/src/core/di/di.dart';
 import 'package:app/src/core/native/biometric_store.dart';
 import 'package:app/src/core/native/device.dart';
 import 'package:app/src/core/native/url_opener.dart';
 import 'package:app/src/core/native/vault_documents.dart';
+import 'package:app/src/core/settings/settings_cubit.dart';
 import 'package:app/src/features/session/session_cubit.dart';
 import 'package:app/src/features/session/vault_repository.dart';
 import 'package:app/src/rust/api/types.dart';
@@ -32,6 +34,12 @@ class AppHarness {
       if (call.positionalArguments.first != 'right') throw wrongPassword;
       return Opened(vault);
     });
+    when(() => repository.changePassword(any(), any()))
+        .thenAnswer((_) async => null);
+    when(() => repository.mergeCopy(any()))
+        .thenAnswer((_) async => const MergeOutcome(0, null));
+    when(() => repository.restoreBackup(any(), any()))
+        .thenAnswer((_) async => null);
     when(
       () => repository.create(any()),
     ).thenAnswer((_) async => Opened(fakeSession(), CloudProblem.uploadFailed));
@@ -39,6 +47,8 @@ class AppHarness {
 
   final repository = MockRepository();
   final gateway = FakeGateway();
+  final fakeSettings = FakeSettings();
+  late final SettingsCubit settings = SettingsCubit(fakeSettings);
   final clipboard = FakeClipboard();
   final opener = FakeUrlOpener();
   late final FakeSession vault;
@@ -51,21 +61,22 @@ class AppHarness {
     final di = GetIt.asNewInstance();
     setupDependencies(di);
     di.allowReassignment = true;
+    di.registerSingleton<CoreInfo>(FakeCoreInfo());
     di.registerSingleton<VaultGateway>(gateway);
     di.registerSingleton<SecureClipboard>(clipboard);
     di.registerSingleton<UrlOpener>(opener);
     final biometrics = FakeBiometrics()
       ..available = BiometricStatus.unavailable;
-    session = SessionCubit(repository, biometrics, now: () => now);
+    session = SessionCubit(repository, biometrics, settings, now: () => now);
     di.registerSingleton(session);
+    di.registerSingleton(settings);
+    if (locale != null) {
+      await settings.update(settings.state.copyWith(locale: locale));
+    }
     await session.start();
 
     await tester.pumpWidget(
-      RvaultApp(
-        router: di(),
-        session: session,
-        locale: locale ?? const Locale('vi'),
-      ),
+      RvaultApp(router: di(), session: session, settings: settings),
     );
     await tester.pumpAndSettle();
   }

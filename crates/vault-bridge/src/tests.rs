@@ -261,3 +261,59 @@ fn new_password_from_another_device_keeps_phone_edits() {
     let reopened = open_with_password(paths(&dir, "phone"), new_pw.into()).unwrap();
     assert_eq!(reopened.list(None, None, false).len(), 1);
 }
+
+#[test]
+fn merge_copy_takes_new_entries_and_keeps_our_password() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut phone = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    std::fs::copy(
+        paths(&dir, "phone").vault_path,
+        paths(&dir, "laptop").vault_path,
+    )
+    .unwrap();
+    let mut laptop = open_with_password(paths(&dir, "laptop"), PW.into()).unwrap();
+    laptop.add_entry(login("From the laptop")).unwrap();
+    laptop.save().unwrap();
+    let copy = std::fs::read(paths(&dir, "laptop").vault_path).unwrap();
+
+    let new_pw = "walnut-orbit-kettle-sunday-marble";
+    phone.change_password(new_pw.into()).unwrap();
+    assert_eq!(phone.merge_copy(copy).unwrap(), 1);
+    phone.save().unwrap();
+
+    let reopened = open_with_password(paths(&dir, "phone"), new_pw.into()).unwrap();
+    assert_eq!(reopened.list(None, None, false).len(), 1);
+}
+
+#[test]
+fn merge_copy_of_another_vault_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut mine = create_vault(paths(&dir, "mine"), PW.into(), fast()).unwrap();
+    let other = create_vault(paths(&dir, "other"), PW.into(), fast()).unwrap();
+    let copy = std::fs::read(paths(&dir, "other").vault_path).unwrap();
+    drop(other);
+
+    assert!(mine.merge_copy(copy).is_err());
+}
+
+const CLI_BASE: &[u8] = include_bytes!("../fixtures/cli-base.rvault");
+const CLI_COPY: &[u8] = include_bytes!("../fixtures/cli-copy.rvault");
+
+#[test]
+fn a_copy_made_by_the_cli_merges_one_entry_and_a_second_merge_brings_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let phone = paths(&dir, "phone");
+    std::fs::write(&phone.vault_path, CLI_BASE).unwrap();
+    let mut v = open_with_password(phone, PW.into()).unwrap();
+    assert_eq!(v.list(None, None, false).len(), 2);
+
+    assert_eq!(v.merge_copy(CLI_COPY.to_vec()).unwrap(), 1);
+
+    let titles: Vec<_> = v
+        .list(None, None, false)
+        .into_iter()
+        .map(|e| e.title)
+        .collect();
+    assert!(titles.contains(&"Test-merge".to_string()), "{titles:?}");
+    assert_eq!(v.merge_copy(CLI_COPY.to_vec()).unwrap(), 0);
+}

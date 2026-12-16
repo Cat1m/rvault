@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../core/native/biometric_store.dart';
+import '../../core/settings/settings_cubit.dart';
 import '../../core/native/native_channel.dart';
 import '../../rust/api/types.dart';
 import 'lock_policy.dart';
@@ -10,15 +11,21 @@ import 'vault_repository.dart';
 class SessionCubit extends Cubit<SessionState> {
   SessionCubit(
     this.repository,
-    this.biometrics, {
-    this.policy = const LockPolicy(),
+    this.biometrics,
+    this.settings, {
     this.now = DateTime.now,
   }) : super(const SessionState.loading());
 
   final VaultRepository repository;
   final BiometricStore biometrics;
-  final LockPolicy policy;
+  final SettingsCubit settings;
   final DateTime Function() now;
+
+  LockPolicy get policy => LockPolicy(
+    backgroundLimit: settings.state.backgroundLimit,
+    idleLimit: settings.state.idleLimit,
+    passwordEvery: settings.state.passwordEvery,
+  );
 
   Future<void> start() async {
     if (await repository.document() == null) {
@@ -93,7 +100,38 @@ class SessionCubit extends Cubit<SessionState> {
   Future<void> persist() async {
     final current = state;
     if (current is! SessionUnlocked) return;
-    final problem = await repository.save(current.session);
+    _report(await repository.save(current.session));
+  }
+
+  Future<CloudProblem?> changePassword(String newPassword) async {
+    final current = state;
+    if (current is! SessionUnlocked) return null;
+    final problem = await repository.changePassword(
+      current.session,
+      newPassword,
+    );
+    await repository.markPassword(now());
+    _report(problem);
+    return problem;
+  }
+
+  /// Null when the user cancels the file picker.
+  Future<int?> mergeAnother() async {
+    final current = state;
+    if (current is! SessionUnlocked) return null;
+    final outcome = await repository.mergeCopy(current.session);
+    if (outcome == null) return null;
+    if (outcome.changed > 0) _report(outcome.problem);
+    return outcome.changed;
+  }
+
+  Future<void> restoreBackup(String path) async {
+    final current = state;
+    if (current is! SessionUnlocked) return;
+    _report(await repository.restoreBackup(current.session, path));
+  }
+
+  void _report(CloudProblem? problem) {
     if (state case final SessionUnlocked latest) {
       emit(latest.copyWith(problem: problem));
     }

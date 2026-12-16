@@ -57,6 +57,8 @@ abstract class VaultSession implements RustOpaqueInterface {
 
   Future<List<BackupItem>> listBackups();
 
+  Future<int> mergeCopy({required List<int> copy});
+
   Future<String?> mirrorProblem();
 
   Future<List<HistoryItem>> passwordHistory({required String id});

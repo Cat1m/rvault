@@ -589,6 +589,168 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'{bits} bit entropy'**
   String entropyLabel(String bits);
+
+  /// No description provided for @settings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt'**
+  String get settings;
+
+  /// No description provided for @sectionSecurity.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bảo mật'**
+  String get sectionSecurity;
+
+  /// No description provided for @sectionVault.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vault'**
+  String get sectionVault;
+
+  /// No description provided for @lockAfterBackground.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khóa khi rời app'**
+  String get lockAfterBackground;
+
+  /// No description provided for @lockAfterIdle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khóa khi không chạm vào'**
+  String get lockAfterIdle;
+
+  /// No description provided for @clipboardClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa clipboard sau'**
+  String get clipboardClear;
+
+  /// No description provided for @passwordEvery.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hỏi lại master password sau'**
+  String get passwordEvery;
+
+  /// No description provided for @language.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngôn ngữ'**
+  String get language;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi master password'**
+  String get changePassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Master password mới'**
+  String get newPassword;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi master password'**
+  String get passwordChanged;
+
+  /// No description provided for @needDrive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần kết nối Drive để đổi master password'**
+  String get needDrive;
+
+  /// No description provided for @passwordNotUploaded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải lên Drive được. Hãy giữ kết nối rồi đổi lại master password.'**
+  String get passwordNotUploaded;
+
+  /// No description provided for @mergeCopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gộp từ file khác'**
+  String get mergeCopy;
+
+  /// No description provided for @mergeCopyHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn một bản sao của vault này, ví dụ file conflict'**
+  String get mergeCopyHint;
+
+  /// No description provided for @nothingNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có gì mới trong file này'**
+  String get nothingNew;
+
+  /// No description provided for @notACopy.
+  ///
+  /// In vi, this message translates to:
+  /// **'File này không phải bản sao của vault này'**
+  String get notACopy;
+
+  /// No description provided for @backups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản sao lưu trên máy'**
+  String get backups;
+
+  /// No description provided for @noBackups.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có bản sao lưu nào'**
+  String get noBackups;
+
+  /// No description provided for @restore.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục'**
+  String get restore;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khôi phục bản sao lưu này?'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thay đổi mới hơn từ thiết bị khác sẽ được gộp lại, nên khôi phục không xóa được chúng.'**
+  String get restoreBody;
+
+  /// No description provided for @restored.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã khôi phục'**
+  String get restored;
+
+  /// No description provided for @secondsLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} giây'**
+  String secondsLabel(int n);
+
+  /// No description provided for @minutesLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} phút'**
+  String minutesLabel(int n);
+
+  /// No description provided for @daysLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'{n} ngày'**
+  String daysLabel(int n);
+
+  /// No description provided for @mergedChanges.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gộp {n} thay đổi'**
+  String mergedChanges(int n);
 }
 
 class _AppLocalizationsDelegate

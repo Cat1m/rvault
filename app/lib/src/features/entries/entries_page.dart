@@ -49,6 +49,12 @@ class _EntriesPageState extends State<EntriesPage> {
               onPressed: _entries.toggleFavorites,
             ),
             IconButton(
+              key: const Key('open-settings'),
+              icon: const Icon(Icons.settings),
+              tooltip: l10n.settings,
+              onPressed: () => _open('/home/settings'),
+            ),
+            IconButton(
               icon: const Icon(Icons.lock),
               tooltip: l10n.lock,
               onPressed: widget.session.lock,

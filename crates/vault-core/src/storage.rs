@@ -432,6 +432,14 @@ impl UnlockedVault {
         })
     }
 
+    /// Merges a copy of this vault received as bytes, whatever password it was made under:
+    /// only the contents are taken, never its header, so our password is never changed by it.
+    pub fn merge_copy(&mut self, bytes: &[u8]) -> Result<MergeReport> {
+        let (_, plaintext) = crypto::open_with_key(bytes, &self.vk)?;
+        let entries_changed = self.merge_vault(&decode_vault(&plaintext)?)?;
+        Ok(MergeReport { entries_changed })
+    }
+
     /// Files next to the vault that look like sync-conflict copies of it and decrypt with our key
     /// to the same `vault_id`.
     pub fn find_conflict_copies(&self) -> Result<Vec<PathBuf>> {

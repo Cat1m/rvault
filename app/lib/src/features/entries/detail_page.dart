@@ -21,6 +21,7 @@ class DetailPage extends StatefulWidget {
     required this.id,
     required this.clipboard,
     required this.opener,
+    required this.clearAfter,
   });
 
   final SessionCubit session;
@@ -28,6 +29,7 @@ class DetailPage extends StatefulWidget {
   final String id;
   final SecureClipboard clipboard;
   final UrlOpener opener;
+  final Duration clearAfter;
 
   @override
   State<DetailPage> createState() => _DetailPageState();
@@ -39,6 +41,7 @@ class _DetailPageState extends State<DetailPage> {
     widget.id,
     widget.clipboard,
     widget.opener,
+    clearAfter: widget.clearAfter,
   )..load();
 
   @override

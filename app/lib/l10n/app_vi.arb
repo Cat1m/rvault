@@ -123,5 +123,60 @@
         "type": "String"
       }
     }
+  },
+  "settings": "Cài đặt",
+  "sectionSecurity": "Bảo mật",
+  "sectionVault": "Vault",
+  "lockAfterBackground": "Khóa khi rời app",
+  "lockAfterIdle": "Khóa khi không chạm vào",
+  "clipboardClear": "Xóa clipboard sau",
+  "passwordEvery": "Hỏi lại master password sau",
+  "language": "Ngôn ngữ",
+  "changePassword": "Đổi master password",
+  "newPassword": "Master password mới",
+  "passwordChanged": "Đã đổi master password",
+  "needDrive": "Cần kết nối Drive để đổi master password",
+  "passwordNotUploaded": "Chưa tải lên Drive được. Hãy giữ kết nối rồi đổi lại master password.",
+  "mergeCopy": "Gộp từ file khác",
+  "mergeCopyHint": "Chọn một bản sao của vault này, ví dụ file conflict",
+  "nothingNew": "Không có gì mới trong file này",
+  "notACopy": "File này không phải bản sao của vault này",
+  "backups": "Bản sao lưu trên máy",
+  "noBackups": "Chưa có bản sao lưu nào",
+  "restore": "Khôi phục",
+  "restoreTitle": "Khôi phục bản sao lưu này?",
+  "restoreBody": "Thay đổi mới hơn từ thiết bị khác sẽ được gộp lại, nên khôi phục không xóa được chúng.",
+  "restored": "Đã khôi phục",
+  "secondsLabel": "{n} giây",
+  "minutesLabel": "{n} phút",
+  "daysLabel": "{n} ngày",
+  "mergedChanges": "Đã gộp {n} thay đổi",
+  "@secondsLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@minutesLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@daysLabel": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@mergedChanges": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
   }
 }

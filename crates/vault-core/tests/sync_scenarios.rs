@@ -278,6 +278,51 @@ fn conflict_copy_is_found_merged_and_left_in_place() {
 }
 
 #[test]
+fn a_copy_from_before_a_password_change_merges_and_keeps_the_new_password() {
+    let (f, _, _) = setup_with_x_and_y();
+    let original = fs::read(&f.vault).unwrap();
+    let mut laptop = open(&f, "laptop");
+    laptop.add(draft("V"));
+    laptop.save().unwrap();
+    let copy = fs::read(&f.vault).unwrap();
+    fs::write(&f.vault, original).unwrap();
+
+    let mut phone = open(&f, "phone");
+    let new = Secret::new("new password");
+    phone.change_password(&new, None).unwrap();
+    let report = phone.merge_copy(&copy).unwrap();
+    phone.save().unwrap();
+
+    assert_eq!(report.entries_changed, 1);
+    let reopened = UnlockedVault::open(
+        &f.vault,
+        Credential::Password(&new),
+        DeviceId("c".into()),
+        f.opts.clone(),
+    )
+    .unwrap();
+    assert_eq!(titles(&reopened), ["V", "X", "Y"]);
+}
+
+#[test]
+fn a_copy_of_another_vault_is_refused_and_changes_nothing() {
+    let (f, _, _) = setup_with_x_and_y();
+    let other = folder();
+    UnlockedVault::create(
+        &other.vault,
+        &pw(),
+        KdfParams::MIN,
+        DeviceId("o".into()),
+        other.opts.clone(),
+    )
+    .unwrap();
+    let mut v = open(&f, "laptop");
+
+    assert!(v.merge_copy(&fs::read(&other.vault).unwrap()).is_err());
+    assert_eq!(titles(&v), ["X", "Y"]);
+}
+
+#[test]
 fn merging_a_different_vault_is_refused() {
     let (f, _, _) = setup_with_x_and_y();
     let other = folder();

@@ -16,6 +16,13 @@ class CloudUnreachable implements Exception {
   const CloudUnreachable();
 }
 
+class MergeOutcome {
+  const MergeOutcome(this.changed, this.problem);
+
+  final int changed;
+  final CloudProblem? problem;
+}
+
 class Opened {
   const Opened(this.session, [this.problem]);
 
@@ -112,6 +119,13 @@ class VaultRepository {
     }
     await session.save();
     if (problem != null) return problem;
+    return _upload(session, document);
+  }
+
+  Future<CloudProblem?> _upload(
+    VaultSession session,
+    VaultDocument document,
+  ) async {
     try {
       await documents.write(document.uri, await session.fileBytes());
       await session.verifyUpload(uploaded: await documents.read(document.uri));
@@ -121,6 +135,35 @@ class VaultRepository {
       return CloudProblem.uploadFailed;
     }
     return null;
+  }
+
+  Future<CloudProblem?> changePassword(
+    VaultSession session,
+    String newPassword,
+  ) async {
+    final document = (await settings.document())!;
+    final remote = await _readRemote();
+    if (remote == null) throw const CloudUnreachable();
+    await session.pull(remote: remote);
+    // No pull after the change: the Drive file still has the old header, and pulling it would undo the new password.
+    await session.changePassword(newPassword: newPassword);
+    return _upload(session, document);
+  }
+
+  /// Null when the user cancels the file picker.
+  Future<MergeOutcome?> mergeCopy(VaultSession session) async {
+    final picked = await documents.pick();
+    if (picked == null) return null;
+    final changed = await session.mergeCopy(
+      copy: await documents.read(picked.uri),
+    );
+    if (changed == 0) return const MergeOutcome(0, null);
+    return MergeOutcome(changed, await save(session));
+  }
+
+  Future<CloudProblem?> restoreBackup(VaultSession session, String path) async {
+    await session.restoreBackup(path: path);
+    return save(session);
   }
 
   Future<Opened> unlockWithKey(Uint8List key) async {

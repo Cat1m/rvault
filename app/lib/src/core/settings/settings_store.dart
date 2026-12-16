@@ -1,6 +1,9 @@
+import 'dart:ui';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../native/vault_documents.dart';
+import 'app_settings.dart';
 
 abstract interface class SettingsStore {
   Future<VaultDocument?> document();
@@ -9,6 +12,8 @@ abstract interface class SettingsStore {
   Future<void> setDeviceId(String id);
   Future<DateTime?> lastPassword();
   Future<void> setLastPassword(DateTime? time);
+  Future<AppSettings> settings();
+  Future<void> saveSettings(AppSettings settings);
 }
 
 class PrefsSettingsStore implements SettingsStore {
@@ -18,6 +23,11 @@ class PrefsSettingsStore implements SettingsStore {
   static const _name = 'vault.name';
   static const _device = 'device.id';
   static const _password = 'password.lastUnlockMs';
+  static const _background = 'settings.backgroundSeconds';
+  static const _idle = 'settings.idleSeconds';
+  static const _clipboard = 'settings.clipboardSeconds';
+  static const _passwordDays = 'settings.passwordDays';
+  static const _locale = 'settings.locale';
 
   @override
   Future<VaultDocument?> document() async {
@@ -53,4 +63,46 @@ class PrefsSettingsStore implements SettingsStore {
   Future<void> setLastPassword(DateTime? time) => time == null
       ? _prefs.remove(_password)
       : _prefs.setInt(_password, time.millisecondsSinceEpoch);
+
+  @override
+  Future<AppSettings> settings() async {
+    const defaults = AppSettings();
+    Future<Duration> read(String key, Duration fallback, Duration unit) async {
+      final n = await _prefs.getInt(key);
+      return n == null ? fallback : unit * n;
+    }
+
+    return AppSettings(
+      backgroundLimit: await read(
+        _background,
+        defaults.backgroundLimit,
+        const Duration(seconds: 1),
+      ),
+      idleLimit: await read(
+        _idle,
+        defaults.idleLimit,
+        const Duration(seconds: 1),
+      ),
+      clipboardClear: await read(
+        _clipboard,
+        defaults.clipboardClear,
+        const Duration(seconds: 1),
+      ),
+      passwordEvery: await read(
+        _passwordDays,
+        defaults.passwordEvery,
+        const Duration(days: 1),
+      ),
+      locale: Locale(await _prefs.getString(_locale) ?? 'vi'),
+    );
+  }
+
+  @override
+  Future<void> saveSettings(AppSettings settings) async {
+    await _prefs.setInt(_background, settings.backgroundLimit.inSeconds);
+    await _prefs.setInt(_idle, settings.idleLimit.inSeconds);
+    await _prefs.setInt(_clipboard, settings.clipboardClear.inSeconds);
+    await _prefs.setInt(_passwordDays, settings.passwordEvery.inDays);
+    await _prefs.setString(_locale, settings.locale.languageCode);
+  }
 }

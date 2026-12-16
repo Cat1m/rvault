@@ -272,4 +272,96 @@ class AppLocalizationsVi extends AppLocalizations {
   String entropyLabel(String bits) {
     return '$bits bit entropy';
   }
+
+  @override
+  String get settings => 'Cài đặt';
+
+  @override
+  String get sectionSecurity => 'Bảo mật';
+
+  @override
+  String get sectionVault => 'Vault';
+
+  @override
+  String get lockAfterBackground => 'Khóa khi rời app';
+
+  @override
+  String get lockAfterIdle => 'Khóa khi không chạm vào';
+
+  @override
+  String get clipboardClear => 'Xóa clipboard sau';
+
+  @override
+  String get passwordEvery => 'Hỏi lại master password sau';
+
+  @override
+  String get language => 'Ngôn ngữ';
+
+  @override
+  String get changePassword => 'Đổi master password';
+
+  @override
+  String get newPassword => 'Master password mới';
+
+  @override
+  String get passwordChanged => 'Đã đổi master password';
+
+  @override
+  String get needDrive => 'Cần kết nối Drive để đổi master password';
+
+  @override
+  String get passwordNotUploaded =>
+      'Chưa tải lên Drive được. Hãy giữ kết nối rồi đổi lại master password.';
+
+  @override
+  String get mergeCopy => 'Gộp từ file khác';
+
+  @override
+  String get mergeCopyHint =>
+      'Chọn một bản sao của vault này, ví dụ file conflict';
+
+  @override
+  String get nothingNew => 'Không có gì mới trong file này';
+
+  @override
+  String get notACopy => 'File này không phải bản sao của vault này';
+
+  @override
+  String get backups => 'Bản sao lưu trên máy';
+
+  @override
+  String get noBackups => 'Chưa có bản sao lưu nào';
+
+  @override
+  String get restore => 'Khôi phục';
+
+  @override
+  String get restoreTitle => 'Khôi phục bản sao lưu này?';
+
+  @override
+  String get restoreBody =>
+      'Thay đổi mới hơn từ thiết bị khác sẽ được gộp lại, nên khôi phục không xóa được chúng.';
+
+  @override
+  String get restored => 'Đã khôi phục';
+
+  @override
+  String secondsLabel(int n) {
+    return '$n giây';
+  }
+
+  @override
+  String minutesLabel(int n) {
+    return '$n phút';
+  }
+
+  @override
+  String daysLabel(int n) {
+    return '$n ngày';
+  }
+
+  @override
+  String mergedChanges(int n) {
+    return 'Đã gộp $n thay đổi';
+  }
 }

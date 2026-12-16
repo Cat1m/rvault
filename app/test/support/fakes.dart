@@ -1,12 +1,14 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:app/src/core/bridge/core_info.dart';
 import 'package:app/src/core/bridge/vault_gateway.dart';
 import 'package:app/src/core/native/biometric_store.dart';
 import 'package:app/src/core/native/device.dart';
 import 'package:app/src/core/native/native_channel.dart';
 import 'package:app/src/core/native/url_opener.dart';
 import 'package:app/src/core/native/vault_documents.dart';
+import 'package:app/src/core/settings/app_settings.dart';
 import 'package:app/src/core/settings/settings_store.dart';
 import 'package:app/src/rust/api/types.dart';
 import 'package:app/src/rust/api/vault.dart';
@@ -100,6 +102,14 @@ FakeSession fakeSession({
   when(s.fileBytes).thenAnswer((_) async => Uint8List.fromList([7, 7]));
   when(() => s.verifyUpload(uploaded: any(named: 'uploaded')))
       .thenAnswer((_) async {});
+  when(() => s.changePassword(newPassword: any(named: 'newPassword')))
+      .thenAnswer(
+        (_) async => const SaveResult(mergedFromDisk: false, entriesChanged: 0),
+      );
+  when(() => s.mergeCopy(copy: any(named: 'copy'))).thenAnswer((_) async => 0);
+  when(() => s.restoreBackup(path: any(named: 'path')))
+      .thenAnswer((_) async {});
+  when(s.listBackups).thenAnswer((_) async => []);
   when(s.vaultKey).thenAnswer((_) async => Uint8List.fromList([1, 2, 3]));
   return s;
 }
@@ -135,6 +145,7 @@ class FakeSettings implements SettingsStore {
   VaultDocument? doc;
   String? device;
   DateTime? password;
+  AppSettings stored = const AppSettings();
 
   @override
   Future<VaultDocument?> document() async => doc;
@@ -148,6 +159,10 @@ class FakeSettings implements SettingsStore {
   Future<DateTime?> lastPassword() async => password;
   @override
   Future<void> setLastPassword(DateTime? time) async => password = time;
+  @override
+  Future<AppSettings> settings() async => stored;
+  @override
+  Future<void> saveSettings(AppSettings settings) async => stored = settings;
 }
 
 class FakeDirs implements AppDirs {
@@ -250,6 +265,11 @@ class FakeBiometrics implements BiometricStore {
 
   @override
   Future<void> clear() async => stored = null;
+}
+
+class FakeCoreInfo implements CoreInfo {
+  @override
+  Future<String> version() async => '9.9.9';
 }
 
 class FakeClipboard implements SecureClipboard {

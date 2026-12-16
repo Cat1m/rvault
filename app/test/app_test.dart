@@ -155,4 +155,17 @@ void main() {
 
     expect(find.byTooltip('Khóa'), findsOneWidget);
   });
+
+  testWidgets('a 15 second limit locks after 20 s away', (tester) async {
+    await app.settings.update(
+      app.settings.state.copyWith(backgroundLimit: const Duration(seconds: 15)),
+    );
+    await app.pump(tester);
+    await app.unlock(tester);
+
+    background(tester, const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(FilledButton, 'Mở khóa'), findsOneWidget);
+  });
 }
