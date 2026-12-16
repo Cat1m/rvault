@@ -49,7 +49,7 @@
   "errorUnknown": "Có lỗi xảy ra",
   "cloudUnreachable": "Chưa đọc được Drive, đang dùng bản trên máy",
   "cloudIncompatible": "File trên Drive không merge được, đang dùng bản trên máy",
-  "cloudUploadFailed": "Chưa tải lên được, dữ liệu vẫn nằm trên máy",
+  "cloudUploadFailed": "Chưa tải lên được. Dữ liệu vẫn nằm trên máy, app sẽ thử lại.",
   "searchHint": "Tìm kiếm",
   "favoritesOnly": "Chỉ yêu thích",
   "emptyVault": "Vault chưa có mục nào",
@@ -178,5 +178,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "cloudPermissionLost": "Android đã thu hồi quyền đọc file trên Drive. Hãy chọn lại đúng file vault.",
+  "relinkFile": "Chọn lại file",
+  "mergedFromDrive": "Đã gộp {n} thay đổi từ Drive",
+  "@mergedFromDrive": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dismiss": "Đóng"
 }

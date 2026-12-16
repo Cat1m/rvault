@@ -45,6 +45,8 @@ class _AutoLockState extends State<AutoLock> with WidgetsBindingObserver {
         if (leftAt != null &&
             widget.session.policy.lockOnResume(leftAt: leftAt, now: now)) {
           widget.session.lock();
+        } else {
+          widget.session.refresh();
         }
       case AppLifecycleState.inactive || AppLifecycleState.detached:
         break;

@@ -12,6 +12,10 @@ abstract interface class SettingsStore {
   Future<void> setDeviceId(String id);
   Future<DateTime?> lastPassword();
   Future<void> setLastPassword(DateTime? time);
+  Future<bool> pendingUpload();
+  Future<void> setPendingUpload(bool pending);
+  Future<bool> pendingHeader();
+  Future<void> setPendingHeader(bool pending);
   Future<AppSettings> settings();
   Future<void> saveSettings(AppSettings settings);
 }
@@ -23,6 +27,8 @@ class PrefsSettingsStore implements SettingsStore {
   static const _name = 'vault.name';
   static const _device = 'device.id';
   static const _password = 'password.lastUnlockMs';
+  static const _pendingUpload = 'sync.pendingUpload';
+  static const _pendingHeader = 'sync.pendingHeader';
   static const _background = 'settings.backgroundSeconds';
   static const _idle = 'settings.idleSeconds';
   static const _clipboard = 'settings.clipboardSeconds';
@@ -63,6 +69,22 @@ class PrefsSettingsStore implements SettingsStore {
   Future<void> setLastPassword(DateTime? time) => time == null
       ? _prefs.remove(_password)
       : _prefs.setInt(_password, time.millisecondsSinceEpoch);
+
+  @override
+  Future<bool> pendingUpload() async =>
+      await _prefs.getBool(_pendingUpload) ?? false;
+
+  @override
+  Future<void> setPendingUpload(bool pending) =>
+      _prefs.setBool(_pendingUpload, pending);
+
+  @override
+  Future<bool> pendingHeader() async =>
+      await _prefs.getBool(_pendingHeader) ?? false;
+
+  @override
+  Future<void> setPendingHeader(bool pending) =>
+      _prefs.setBool(_pendingHeader, pending);
 
   @override
   Future<AppSettings> settings() async {

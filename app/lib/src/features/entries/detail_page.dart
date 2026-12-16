@@ -9,6 +9,8 @@ import '../../rust/api/types.dart';
 import '../../rust/api/vault.dart';
 import 'detail_cubit.dart';
 import '../session/session_cubit.dart';
+import '../session/session_state.dart';
+import 'entries_page.dart' show revisionChanged;
 import 'detail_state.dart';
 import 'editor_cubit.dart';
 import 'editor_state.dart';
@@ -114,18 +116,23 @@ class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return BlocBuilder<DetailCubit, DetailState>(
-      bloc: _cubit,
-      builder: (context, state) => switch (state) {
-        DetailLoading() => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
-        DetailMissing() => Scaffold(
-          appBar: AppBar(),
-          body: Center(child: Text(l10n.entryMissing)),
-        ),
-        DetailLoaded() => _loaded(context, l10n, state),
-      },
+    return BlocListener<SessionCubit, SessionState>(
+      bloc: widget.session,
+      listenWhen: revisionChanged,
+      listener: (_, _) => _cubit.load(),
+      child: BlocBuilder<DetailCubit, DetailState>(
+        bloc: _cubit,
+        builder: (context, state) => switch (state) {
+          DetailLoading() => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          DetailMissing() => Scaffold(
+            appBar: AppBar(),
+            body: Center(child: Text(l10n.entryMissing)),
+          ),
+          DetailLoaded() => _loaded(context, l10n, state),
+        },
+      ),
     );
   }
 

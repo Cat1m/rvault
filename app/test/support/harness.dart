@@ -34,6 +34,10 @@ class AppHarness {
       if (call.positionalArguments.first != 'right') throw wrongPassword;
       return Opened(vault);
     });
+    when(() => repository.sync(any()))
+        .thenAnswer((_) async => const SyncResult(0, null));
+    when(() => repository.relink(any()))
+        .thenAnswer((_) async => const SyncResult(0, null));
     when(() => repository.changePassword(any(), any()))
         .thenAnswer((_) async => null);
     when(() => repository.mergeCopy(any()))
@@ -79,6 +83,24 @@ class AppHarness {
       RvaultApp(router: di(), session: session, settings: settings),
     );
     await tester.pumpAndSettle();
+  }
+
+  void background(WidgetTester tester, Duration away) {
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    now = now.add(away);
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
   }
 
   Future<void> submit(WidgetTester tester, String button) async {

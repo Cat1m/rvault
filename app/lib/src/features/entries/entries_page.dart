@@ -7,6 +7,7 @@ import '../../rust/api/types.dart';
 import '../../rust/api/vault.dart';
 import '../session/session_banners.dart';
 import '../session/session_cubit.dart';
+import '../session/session_state.dart';
 import 'entries_cubit.dart';
 import 'entries_state.dart';
 
@@ -37,80 +38,92 @@ class _EntriesPageState extends State<EntriesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return BlocBuilder<EntriesCubit, EntriesState>(
-      bloc: _entries,
-      builder: (context, state) => Scaffold(
-        appBar: AppBar(
-          title: const Text('rvault'),
-          actions: [
-            IconButton(
-              icon: Icon(state.favoritesOnly ? Icons.star : Icons.star_border),
-              tooltip: l10n.favoritesOnly,
-              onPressed: _entries.toggleFavorites,
-            ),
-            IconButton(
-              key: const Key('open-settings'),
-              icon: const Icon(Icons.settings),
-              tooltip: l10n.settings,
-              onPressed: () => _open('/home/settings'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.lock),
-              tooltip: l10n.lock,
-              onPressed: widget.session.lock,
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          key: const Key('add-entry'),
-          tooltip: l10n.addEntry,
-          onPressed: () => _open('/home/entry/new'),
-          child: const Icon(Icons.add),
-        ),
-        body: Column(
-          children: [
-            SessionBanners(session: widget.session),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                key: const Key('search'),
-                decoration: InputDecoration(
-                  hintText: l10n.searchHint,
-                  prefixIcon: const Icon(Icons.search),
-                  border: const OutlineInputBorder(),
+    return BlocListener<SessionCubit, SessionState>(
+      bloc: widget.session,
+      listenWhen: revisionChanged,
+      listener: (_, _) => _entries.load(),
+      child: BlocBuilder<EntriesCubit, EntriesState>(
+        bloc: _entries,
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(
+            title: const Text('rvault'),
+            actions: [
+              IconButton(
+                icon: Icon(
+                  state.favoritesOnly ? Icons.star : Icons.star_border,
                 ),
-                onChanged: _entries.search,
+                tooltip: l10n.favoritesOnly,
+                onPressed: _entries.toggleFavorites,
               ),
-            ),
-            if (state.tags.isNotEmpty)
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: [
-                    for (final tag in state.tags)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: FilterChip(
-                          label: Text(tag),
-                          selected: state.tag == tag,
-                          onSelected: (on) =>
-                              _entries.filterTag(on ? tag : null),
+              IconButton(
+                key: const Key('open-settings'),
+                icon: const Icon(Icons.settings),
+                tooltip: l10n.settings,
+                onPressed: () => _open('/home/settings'),
+              ),
+              IconButton(
+                icon: const Icon(Icons.lock),
+                tooltip: l10n.lock,
+                onPressed: widget.session.lock,
+              ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            key: const Key('add-entry'),
+            tooltip: l10n.addEntry,
+            onPressed: () => _open('/home/entry/new'),
+            child: const Icon(Icons.add),
+          ),
+          body: Column(
+            children: [
+              SessionBanners(session: widget.session),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: TextField(
+                  key: const Key('search'),
+                  decoration: InputDecoration(
+                    hintText: l10n.searchHint,
+                    prefixIcon: const Icon(Icons.search),
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: _entries.search,
+                ),
+              ),
+              if (state.tags.isNotEmpty)
+                SizedBox(
+                  height: 48,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    children: [
+                      for (final tag in state.tags)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(tag),
+                            selected: state.tag == tag,
+                            onSelected: (on) =>
+                                _entries.filterTag(on ? tag : null),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
+              Expanded(
+                child: _EntryList(state: state, onOpen: _open),
               ),
-            Expanded(
-              child: _EntryList(state: state, onOpen: _open),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+
+bool revisionChanged(SessionState before, SessionState after) =>
+    before is SessionUnlocked &&
+    after is SessionUnlocked &&
+    before.revision != after.revision;
 
 class _EntryList extends StatelessWidget {
   const _EntryList({required this.state, required this.onOpen});

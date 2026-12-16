@@ -94,29 +94,11 @@ void main() {
     expect(find.textContaining('Chưa tải lên được'), findsOneWidget);
   });
 
-  void background(WidgetTester tester, Duration away) {
-    for (final state in [
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
-    app.now = app.now.add(away);
-    for (final state in [
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]) {
-      tester.binding.handleAppLifecycleStateChanged(state);
-    }
-  }
-
   testWidgets('coming back after 31 s shows the unlock screen', (tester) async {
     await app.pump(tester);
     await app.unlock(tester);
 
-    background(tester, const Duration(seconds: 31));
+    app.background(tester, const Duration(seconds: 31));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(FilledButton, 'Mở khóa'), findsOneWidget);
@@ -126,7 +108,7 @@ void main() {
     await app.pump(tester);
     await app.unlock(tester);
 
-    background(tester, const Duration(seconds: 10));
+    app.background(tester, const Duration(seconds: 10));
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Khóa'), findsOneWidget);
@@ -163,7 +145,7 @@ void main() {
     await app.pump(tester);
     await app.unlock(tester);
 
-    background(tester, const Duration(seconds: 20));
+    app.background(tester, const Duration(seconds: 20));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(FilledButton, 'Mở khóa'), findsOneWidget);

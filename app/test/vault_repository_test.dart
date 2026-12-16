@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:app/src/core/native/native_channel.dart';
+import 'package:app/src/core/native/vault_documents.dart';
 import 'package:app/src/features/session/vault_repository.dart';
 import 'package:app/src/rust/api/types.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,5 +258,187 @@ void main() {
       () => session.restoreBackup(path: '/b/1.rvault'),
       session.save,
     ]);
+  });
+
+  group('pending upload', () {
+    test('a clean save leaves nothing pending', () async {
+      await repository.save(gateway.session);
+
+      expect(settings.hasPending, isFalse);
+    });
+
+    test('a save with Drive unreachable leaves the upload pending', () async {
+      documents.offline = true;
+
+      await repository.save(gateway.session);
+
+      expect(settings.hasPending, isTrue);
+    });
+
+    test(
+      'a failed upload stays pending and the next sync retries it',
+      () async {
+        documents.failWrites = true;
+        await repository.save(gateway.session);
+        expect(settings.hasPending, isTrue);
+        documents.failWrites = false;
+
+        final result = await repository.sync(gateway.session);
+
+        expect(result.problem, isNull);
+        expect(documents.remote, [7, 7]);
+        expect(settings.hasPending, isFalse);
+      },
+    );
+
+    test(
+      'a sync with nothing new and nothing pending touches nothing',
+      () async {
+        final result = await repository.sync(gateway.session);
+
+        expect((result.changed, result.problem), (0, null));
+        verifyNever(gateway.session.save);
+        expect(documents.writes, 0);
+      },
+    );
+
+    test(
+      'Drive changes found by a sync are saved but not uploaded back',
+      () async {
+        gateway.session = fakeSession(pulled: 2);
+
+        final result = await repository.sync(gateway.session);
+
+        expect(result.changed, 2);
+        verify(gateway.session.save).called(1);
+        expect(documents.writes, 0);
+      },
+    );
+
+    test(
+      'a sync with Drive unreachable keeps the flag and saves nothing',
+      () async {
+        settings.hasPending = true;
+        documents.offline = true;
+
+        final result = await repository.sync(gateway.session);
+
+        expect(result.problem, CloudProblem.unreachable);
+        expect(settings.hasPending, isTrue);
+        verifyNever(gateway.session.save);
+      },
+    );
+
+    test('an empty Drive file is filled from the phone copy', () async {
+      settings.hasPending = true;
+      documents.remote = Uint8List(0);
+
+      final result = await repository.sync(gateway.session);
+
+      expect(result.problem, isNull);
+      verifyNever(() => gateway.session.pull(remote: any(named: 'remote')));
+      expect(documents.remote, [7, 7]);
+      expect(settings.hasPending, isFalse);
+    });
+
+    test(
+      'edits restored from the mirror at unlock are pushed to Drive',
+      () async {
+        gateway.session = fakeSession(healed: 1);
+        local().writeAsBytesSync(file(1));
+
+        await repository.unlockWithPassword('old');
+
+        expect(documents.remote, [7, 7]);
+        expect(settings.hasPending, isFalse);
+      },
+    );
+  });
+
+  group('after a password change', () {
+    test('a failed upload stays flagged as a header change', () async {
+      documents.failWrites = true;
+      await repository.changePassword(gateway.session, 'new');
+      expect(settings.hasPendingHeader, isTrue);
+
+      documents.failWrites = false;
+      await repository.sync(gateway.session);
+      expect(settings.hasPendingHeader, isFalse);
+    });
+
+    test('the retry takes Drive contents but keeps our header', () async {
+      settings
+        ..hasPending = true
+        ..hasPendingHeader = true;
+      final session = gateway.session;
+
+      await repository.sync(session);
+
+      verify(() => session.mergeCopy(copy: file(1))).called(1);
+      verifyNever(() => session.pull(remote: any(named: 'remote')));
+      expect(documents.remote, [7, 7]);
+    });
+  });
+
+  group('Drive access', () {
+    test('a lost permission is reported as such', () async {
+      documents.offline = true;
+      documents.readFailure = NativeErrorKind.permissionLost;
+
+      final result = await repository.sync(gateway.session);
+
+      expect(result.problem, CloudProblem.permissionLost);
+    });
+
+    test('a save reports a lost permission and keeps the edit', () async {
+      documents.offline = true;
+      documents.readFailure = NativeErrorKind.permissionLost;
+
+      expect(
+        await repository.save(gateway.session),
+        CloudProblem.permissionLost,
+      );
+      verify(gateway.session.save).called(1);
+    });
+
+    test('picking the file again keeps the phone copy', () async {
+      local().writeAsBytesSync(file(1));
+      documents.chosen = const VaultDocument(uri: 'content://new', name: 'n');
+
+      final result = await repository.relink(gateway.session);
+
+      expect(result?.problem, isNull);
+      expect(settings.doc?.uri, 'content://new');
+      expect(local().existsSync(), isTrue);
+    });
+
+    test(
+      'a file that is not this vault is refused and the old link stays',
+      () async {
+        documents.chosen = const VaultDocument(
+          uri: 'content://other',
+          name: 'o',
+        );
+        when(() => gateway.session.pull(remote: any(named: 'remote')))
+            .thenThrow(
+              const BridgeError(
+                kind: ErrorKind.wrongPasswordOrCorrupted,
+                message: 'x',
+              ),
+            );
+
+        final result = await repository.relink(gateway.session);
+
+        expect(result?.problem, CloudProblem.incompatible);
+        expect(settings.doc?.uri, 'content://v');
+      },
+    );
+
+    test('cancelling the picker changes nothing', () async {
+      documents.chosen = null;
+
+      expect(await repository.relink(gateway.session), isNull);
+      expect(settings.doc?.uri, 'content://v');
+    });
   });
 }

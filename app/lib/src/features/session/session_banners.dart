@@ -5,6 +5,7 @@ import '../../../l10n/app_localizations.dart';
 import 'session_cubit.dart';
 import 'session_messages.dart';
 import 'session_state.dart';
+import 'vault_repository.dart';
 
 class SessionBanners extends StatelessWidget {
   const SessionBanners({super.key, required this.session});
@@ -23,6 +24,26 @@ class SessionBanners extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.cloud_off),
                 title: Text(l10n.cloudProblem(problem)),
+                trailing: problem == CloudProblem.permissionLost
+                    ? TextButton(
+                        key: const Key('relink'),
+                        onPressed: session.relink,
+                        child: Text(l10n.relinkFile),
+                      )
+                    : null,
+              ),
+            ),
+          if (state case SessionUnlocked(:final merged) when merged > 0)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.cloud_download),
+                title: Text(l10n.mergedFromDrive(merged)),
+                trailing: IconButton(
+                  key: const Key('dismiss-merged'),
+                  icon: const Icon(Icons.close),
+                  tooltip: l10n.dismiss,
+                  onPressed: session.dismissMerged,
+                ),
               ),
             ),
           if (state case SessionUnlocked(offerBiometrics: true))

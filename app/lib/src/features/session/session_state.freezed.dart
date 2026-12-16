@@ -129,14 +129,14 @@ return unlocked(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( SessionError? error)?  noVault,TResult Function( String vaultName,  bool biometrics,  SessionError? error)?  locked,TResult Function()?  unlocking,TResult Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics)?  unlocked,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( SessionError? error)?  noVault,TResult Function( String vaultName,  bool biometrics,  SessionError? error)?  locked,TResult Function()?  unlocking,TResult Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics,  int revision,  int merged)?  unlocked,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SessionLoading() when loading != null:
 return loading();case SessionNoVault() when noVault != null:
 return noVault(_that.error);case SessionLocked() when locked != null:
 return locked(_that.vaultName,_that.biometrics,_that.error);case SessionUnlocking() when unlocking != null:
 return unlocking();case SessionUnlocked() when unlocked != null:
-return unlocked(_that.session,_that.problem,_that.offerBiometrics);case _:
+return unlocked(_that.session,_that.problem,_that.offerBiometrics,_that.revision,_that.merged);case _:
   return orElse();
 
 }
@@ -154,14 +154,14 @@ return unlocked(_that.session,_that.problem,_that.offerBiometrics);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( SessionError? error)  noVault,required TResult Function( String vaultName,  bool biometrics,  SessionError? error)  locked,required TResult Function()  unlocking,required TResult Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics)  unlocked,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( SessionError? error)  noVault,required TResult Function( String vaultName,  bool biometrics,  SessionError? error)  locked,required TResult Function()  unlocking,required TResult Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics,  int revision,  int merged)  unlocked,}) {final _that = this;
 switch (_that) {
 case SessionLoading():
 return loading();case SessionNoVault():
 return noVault(_that.error);case SessionLocked():
 return locked(_that.vaultName,_that.biometrics,_that.error);case SessionUnlocking():
 return unlocking();case SessionUnlocked():
-return unlocked(_that.session,_that.problem,_that.offerBiometrics);}
+return unlocked(_that.session,_that.problem,_that.offerBiometrics,_that.revision,_that.merged);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,14 +175,14 @@ return unlocked(_that.session,_that.problem,_that.offerBiometrics);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( SessionError? error)?  noVault,TResult? Function( String vaultName,  bool biometrics,  SessionError? error)?  locked,TResult? Function()?  unlocking,TResult? Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics)?  unlocked,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( SessionError? error)?  noVault,TResult? Function( String vaultName,  bool biometrics,  SessionError? error)?  locked,TResult? Function()?  unlocking,TResult? Function( VaultSession session,  CloudProblem? problem,  bool offerBiometrics,  int revision,  int merged)?  unlocked,}) {final _that = this;
 switch (_that) {
 case SessionLoading() when loading != null:
 return loading();case SessionNoVault() when noVault != null:
 return noVault(_that.error);case SessionLocked() when locked != null:
 return locked(_that.vaultName,_that.biometrics,_that.error);case SessionUnlocking() when unlocking != null:
 return unlocking();case SessionUnlocked() when unlocked != null:
-return unlocked(_that.session,_that.problem,_that.offerBiometrics);case _:
+return unlocked(_that.session,_that.problem,_that.offerBiometrics,_that.revision,_that.merged);case _:
   return null;
 
 }
@@ -398,12 +398,14 @@ String toString() {
 
 
 class SessionUnlocked implements SessionState {
-  const SessionUnlocked({required this.session, this.problem, this.offerBiometrics = false});
+  const SessionUnlocked({required this.session, this.problem, this.offerBiometrics = false, this.revision = 0, this.merged = 0});
   
 
  final  VaultSession session;
  final  CloudProblem? problem;
 @JsonKey() final  bool offerBiometrics;
+@JsonKey() final  int revision;
+@JsonKey() final  int merged;
 
 /// Create a copy of SessionState
 /// with the given fields replaced by the non-null parameter values.
@@ -415,18 +417,18 @@ $SessionUnlockedCopyWith<SessionUnlocked> get copyWith => _$SessionUnlockedCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionUnlocked&&(identical(other.session, session) || other.session == session)&&(identical(other.problem, problem) || other.problem == problem)&&(identical(other.offerBiometrics, offerBiometrics) || other.offerBiometrics == offerBiometrics));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionUnlocked&&(identical(other.session, session) || other.session == session)&&(identical(other.problem, problem) || other.problem == problem)&&(identical(other.offerBiometrics, offerBiometrics) || other.offerBiometrics == offerBiometrics)&&(identical(other.revision, revision) || other.revision == revision)&&(identical(other.merged, merged) || other.merged == merged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,session,problem,offerBiometrics);
+    return Object.hash(runtimeType,session,problem,offerBiometrics,revision,merged);
 }
 
 @override
 String toString() {
-    return 'SessionState.unlocked(session: $session, problem: $problem, offerBiometrics: $offerBiometrics)';
+    return 'SessionState.unlocked(session: $session, problem: $problem, offerBiometrics: $offerBiometrics, revision: $revision, merged: $merged)';
 }
 
 
@@ -437,7 +439,7 @@ abstract mixin class $SessionUnlockedCopyWith<$Res> implements $SessionStateCopy
   factory $SessionUnlockedCopyWith(SessionUnlocked value, $Res Function(SessionUnlocked) _then) = _$SessionUnlockedCopyWithImpl;
 @useResult
 $Res call({
- VaultSession session, CloudProblem? problem, bool offerBiometrics
+ VaultSession session, CloudProblem? problem, bool offerBiometrics, int revision, int merged
 });
 
 
@@ -454,12 +456,14 @@ class _$SessionUnlockedCopyWithImpl<$Res>
 
 /// Create a copy of SessionState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? session = null,Object? problem = freezed,Object? offerBiometrics = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? session = null,Object? problem = freezed,Object? offerBiometrics = null,Object? revision = null,Object? merged = null,}) {
   return _then(SessionUnlocked(
 session: null == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
 as VaultSession,problem: freezed == problem ? _self.problem : problem // ignore: cast_nullable_to_non_nullable
 as CloudProblem?,offerBiometrics: null == offerBiometrics ? _self.offerBiometrics : offerBiometrics // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,revision: null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
+as int,merged: null == merged ? _self.merged : merged // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

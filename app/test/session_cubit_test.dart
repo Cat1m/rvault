@@ -193,4 +193,56 @@ void main() {
 
     expect(await cubit.mergeAnother(), isNull);
   });
+
+  group('refresh', () {
+    test('Drive changes bump the revision and say how many', () async {
+      gateway.session = fakeSession(pulled: 2);
+      await cubit.unlock('old');
+      expect(unlocked().revision, 0);
+
+      await cubit.refresh();
+
+      expect((unlocked().revision, unlocked().merged), (1, 2));
+    });
+
+    test('nothing new keeps the revision and shows no notice', () async {
+      await cubit.unlock('old');
+
+      await cubit.refresh();
+
+      expect((unlocked().revision, unlocked().merged), (0, 0));
+    });
+
+    test('the notice can be dismissed', () async {
+      gateway.session = fakeSession(pulled: 2);
+      await cubit.unlock('old');
+      await cubit.refresh();
+
+      cubit.dismissMerged();
+
+      expect(unlocked().merged, 0);
+    });
+
+    test('a refresh while locked does nothing', () async {
+      await cubit.start();
+
+      await cubit.refresh();
+
+      expect(cubit.state, isA<SessionLocked>());
+    });
+
+    test('a lost permission is shown, and picking again clears it', () async {
+      await cubit.unlock('old');
+      documents
+        ..offline = true
+        ..readFailure = NativeErrorKind.permissionLost;
+      await cubit.refresh();
+      expect(unlocked().problem, CloudProblem.permissionLost);
+      documents.offline = false;
+
+      await cubit.relink();
+
+      expect(unlocked().problem, isNull);
+    });
+  });
 }

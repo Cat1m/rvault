@@ -35,7 +35,7 @@
   "errorUnknown": "Something went wrong",
   "cloudUnreachable": "Drive is not reachable, using the copy on this phone",
   "cloudIncompatible": "The Drive file cannot be merged, using the copy on this phone",
-  "cloudUploadFailed": "Upload failed, the data is kept on this phone",
+  "cloudUploadFailed": "Not uploaded yet. The data is kept on this phone and the app will retry.",
   "searchHint": "Search",
   "favoritesOnly": "Favorites only",
   "emptyVault": "This vault has no entries yet",
@@ -108,5 +108,9 @@
   "secondsLabel": "{n} seconds",
   "minutesLabel": "{n} minutes",
   "daysLabel": "{n} days",
-  "mergedChanges": "Merged {n} changes"
+  "mergedChanges": "Merged {n} changes",
+  "cloudPermissionLost": "Android revoked access to the file on Drive. Pick the vault file again.",
+  "relinkFile": "Pick the file again",
+  "mergedFromDrive": "Merged {n} changes from Drive",
+  "dismiss": "Dismiss"
 }

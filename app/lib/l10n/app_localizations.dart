@@ -311,7 +311,7 @@ abstract class AppLocalizations {
   /// No description provided for @cloudUploadFailed.
   ///
   /// In vi, this message translates to:
-  /// **'Chưa tải lên được, dữ liệu vẫn nằm trên máy'**
+  /// **'Chưa tải lên được. Dữ liệu vẫn nằm trên máy, app sẽ thử lại.'**
   String get cloudUploadFailed;
 
   /// No description provided for @searchHint.
@@ -751,6 +751,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã gộp {n} thay đổi'**
   String mergedChanges(int n);
+
+  /// No description provided for @cloudPermissionLost.
+  ///
+  /// In vi, this message translates to:
+  /// **'Android đã thu hồi quyền đọc file trên Drive. Hãy chọn lại đúng file vault.'**
+  String get cloudPermissionLost;
+
+  /// No description provided for @relinkFile.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn lại file'**
+  String get relinkFile;
+
+  /// No description provided for @mergedFromDrive.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gộp {n} thay đổi từ Drive'**
+  String mergedFromDrive(int n);
+
+  /// No description provided for @dismiss.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đóng'**
+  String get dismiss;
 }
 
 class _AppLocalizationsDelegate

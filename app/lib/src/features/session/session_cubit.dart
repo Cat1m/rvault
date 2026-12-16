@@ -137,6 +137,45 @@ class SessionCubit extends Cubit<SessionState> {
     }
   }
 
+  bool _syncing = false;
+
+  Future<void> refresh() async {
+    final current = state;
+    if (current is! SessionUnlocked || _syncing) return;
+    _syncing = true;
+    try {
+      _afterSync(await repository.sync(current.session));
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  Future<void> relink() async {
+    final current = state;
+    if (current is! SessionUnlocked) return;
+    final result = await repository.relink(current.session);
+    if (result != null) _afterSync(result);
+  }
+
+  void dismissMerged() {
+    if (state case final SessionUnlocked current) {
+      emit(current.copyWith(merged: 0));
+    }
+  }
+
+  void _afterSync(SyncResult result) {
+    if (state case final SessionUnlocked latest) {
+      final changed = result.changed > 0;
+      emit(
+        latest.copyWith(
+          problem: result.problem,
+          revision: changed ? latest.revision + 1 : latest.revision,
+          merged: changed ? result.changed : latest.merged,
+        ),
+      );
+    }
+  }
+
   Future<void> lock() async {
     if (state case SessionUnlocked(:final session)) {
       await _locked();

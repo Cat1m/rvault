@@ -29,5 +29,7 @@ sealed class SessionState with _$SessionState {
     required VaultSession session,
     CloudProblem? problem,
     @Default(false) bool offerBiometrics,
+    @Default(0) int revision,
+    @Default(0) int merged,
   }) = SessionUnlocked;
 }

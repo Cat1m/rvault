@@ -119,6 +119,7 @@ class FakeDocuments implements VaultDocuments {
   Uint8List? remote;
   bool offline = false;
   bool failWrites = false;
+  NativeErrorKind? readFailure;
   int writes = 0;
 
   @override
@@ -129,7 +130,7 @@ class FakeDocuments implements VaultDocuments {
 
   @override
   Future<Uint8List> read(String uri) async {
-    if (offline) throw const NativeError(NativeErrorKind.io);
+    if (offline) throw NativeError(readFailure ?? NativeErrorKind.io);
     return remote!;
   }
 
@@ -146,6 +147,8 @@ class FakeSettings implements SettingsStore {
   String? device;
   DateTime? password;
   AppSettings stored = const AppSettings();
+  bool hasPending = false;
+  bool hasPendingHeader = false;
 
   @override
   Future<VaultDocument?> document() async => doc;
@@ -159,6 +162,14 @@ class FakeSettings implements SettingsStore {
   Future<DateTime?> lastPassword() async => password;
   @override
   Future<void> setLastPassword(DateTime? time) async => password = time;
+  @override
+  Future<bool> pendingUpload() async => hasPending;
+  @override
+  Future<void> setPendingUpload(bool value) async => hasPending = value;
+  @override
+  Future<bool> pendingHeader() async => hasPendingHeader;
+  @override
+  Future<void> setPendingHeader(bool value) async => hasPendingHeader = value;
   @override
   Future<AppSettings> settings() async => stored;
   @override

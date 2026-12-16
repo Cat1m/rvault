@@ -127,7 +127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cloudUploadFailed =>
-      'Upload failed, the data is kept on this phone';
+      'Not uploaded yet. The data is kept on this phone and the app will retry.';
 
   @override
   String get searchHint => 'Search';
@@ -368,4 +368,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String mergedChanges(int n) {
     return 'Merged $n changes';
   }
+
+  @override
+  String get cloudPermissionLost =>
+      'Android revoked access to the file on Drive. Pick the vault file again.';
+
+  @override
+  String get relinkFile => 'Pick the file again';
+
+  @override
+  String mergedFromDrive(int n) {
+    return 'Merged $n changes from Drive';
+  }
+
+  @override
+  String get dismiss => 'Dismiss';
 }

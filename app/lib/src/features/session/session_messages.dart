@@ -15,6 +15,7 @@ extension SessionMessages on AppLocalizations {
 
   String cloudProblem(CloudProblem problem) => switch (problem) {
     CloudProblem.unreachable => cloudUnreachable,
+    CloudProblem.permissionLost => cloudPermissionLost,
     CloudProblem.incompatible => cloudIncompatible,
     CloudProblem.uploadFailed => cloudUploadFailed,
   };

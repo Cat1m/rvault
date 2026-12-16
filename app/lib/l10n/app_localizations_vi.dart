@@ -125,7 +125,8 @@ class AppLocalizationsVi extends AppLocalizations {
       'File trên Drive không merge được, đang dùng bản trên máy';
 
   @override
-  String get cloudUploadFailed => 'Chưa tải lên được, dữ liệu vẫn nằm trên máy';
+  String get cloudUploadFailed =>
+      'Chưa tải lên được. Dữ liệu vẫn nằm trên máy, app sẽ thử lại.';
 
   @override
   String get searchHint => 'Tìm kiếm';
@@ -364,4 +365,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String mergedChanges(int n) {
     return 'Đã gộp $n thay đổi';
   }
+
+  @override
+  String get cloudPermissionLost =>
+      'Android đã thu hồi quyền đọc file trên Drive. Hãy chọn lại đúng file vault.';
+
+  @override
+  String get relinkFile => 'Chọn lại file';
+
+  @override
+  String mergedFromDrive(int n) {
+    return 'Đã gộp $n thay đổi từ Drive';
+  }
+
+  @override
+  String get dismiss => 'Đóng';
 }
