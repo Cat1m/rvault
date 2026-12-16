@@ -401,7 +401,7 @@ Quy tắc:
 |---|---|---|
 | **M1** | `vault-core`: định dạng file, crypto, model, merge, atomic write, backup, generator, TOTP | Toàn bộ test mục 13 xanh; có test vectors |
 | **M2** | `vault-cli` đầy đủ mục 9 (trừ import/export) | Dùng được hằng ngày trên macOS/Linux/Windows |
-| **M3** | App Flutter v1 (mục 10) | Mở/sửa/lưu cùng file với CLI; merge hoạt động qua Drive/Syncthing |
+| **M3** | App Flutter v1 (mục 10), xong cho Android: xem Phụ lục D | Mở/sửa/lưu cùng file với CLI; merge hoạt động qua Drive/Syncthing |
 | **M4** | Import (Bitwarden JSON, 1Password, CSV), export, health check (mật khẩu yếu/trùng), TOTP UI | |
 | **M5** | Autofill Android + iOS (mục 11) | |
 
@@ -506,3 +506,35 @@ Các điểm dưới đây lấp chỗ trống hoặc sửa chỗ mâu thuẫn m
 **C.4 Đánh đổi đã chấp nhận.** Thay file vault bằng một bản cũ hơn (khôi phục revision trên Drive, chép đè bằng tay) không làm các thiết bị "quên": mirror của chúng đưa dữ liệu mới hơn trở lại. Muốn quay lại bản cũ thì dùng `rvault backup restore` (cập nhật cả mirror của thiết bị đó).
 
 **C.5 `strength`** (zxcvbn) chuyển từ CLI vào `vault-core` để app và CLI dùng chung chính sách.
+
+
+## Phụ lục D — App Android (M3, 2026-12-16)
+
+**D.1 Phạm vi.** Chỉ Android (iOS chờ có máy Mac). Đồng bộ qua **Google Drive** bằng SAF: Drive chỉ đưa *một file* qua URI, không có thư mục nên app không quét conflict copy; thay vào đó có "Gộp từ file khác". Lớp Kotlin tự viết (MethodChannel `rvault/native`) cho SAF, khoá sinh trắc học, clipboard, `FLAG_SECURE`; không dùng plugin cho các việc này. Stack: flutter_bloc (Cubit), get_it, freezed, go_router, flutter_rust_bridge 2.11.1. Giao diện mặc định tiếng Việt, có sẵn bản tiếng Anh (chọn trong Cài đặt).
+
+**D.2 Mở khoá.** File làm việc là bản cục bộ trong bộ nhớ riêng của app, không phải file trên Drive.
+1. Đọc file Drive (nếu được). Chưa có bản cục bộ thì chép từ Drive.
+2. Mở bản cục bộ bằng master password. Sai password mà Drive có bản khác ⇒ thử bản Drive (mật khẩu có thể đã đổi ở máy khác); sai nữa thì trả lại bản cục bộ như cũ.
+3. `pull` bản Drive vào. Có thay đổi hoặc có việc chờ đẩy thì lưu.
+Không đọc được Drive vẫn mở được bản cục bộ và báo cho người dùng.
+
+**D.3 Lưu (sau mỗi thêm/sửa/xoá).** `pull` Drive → `save` cục bộ (có backup + mirror) → ghi lên Drive → đọc lại, `verify_upload`. **Không bao giờ upload** nếu không đọc được hoặc không merge được file Drive hiện tại: upload lúc đó sẽ ghi đè thay đổi mà thiết bị chưa từng thấy (kịch bản mất dữ liệu ở C.1).
+
+**D.4 Hàng chờ upload (outbox).** Lõi không cho biết "máy này có gì chưa lên Drive", nên app giữ cờ bền `pendingUpload` (SharedPreferences): bật **trước** khi lưu cục bộ, chỉ tắt **sau** khi upload đọc lại đúng. Nhờ vậy upload hỏng (offline, Drive lỗi, app bị kill) được thử lại ở lần mở khoá hoặc lần quay lại app kế tiếp. Cờ cũng bật khi mirror chữa lại entry lúc mở, và khi tạo vault (file Drive rỗng ⇒ điền từ bản cục bộ). Quay lại app mà chưa bị khoá thì `sync`: có thay đổi từ Drive ⇒ lưu cục bộ và tải lại danh sách; có cờ ⇒ upload.
+
+**D.5 Đổi master password.**
+- Chỉ bọc lại VK bằng khoá mới; **VK không đổi** ⇒ vân tay đã đăng ký vẫn dùng được (plan ghi sai là phải đăng ký lại). Hệ quả bảo mật: ai đã biết password cũ và giữ file cũ vẫn lấy được VK và đọc cả file mới. Đổi password không phải là xoay khoá; xoay VK (re-key) chưa có.
+- Header không có số phiên bản; khi merge, header của Drive thắng nếu máy này không có thay đổi header "chưa lưu". Nếu đổi password lúc không upload được rồi `pull` bản Drive cũ, password sẽ âm thầm quay về cũ (không mất dữ liệu). Cách giảm thiểu: app **từ chối đổi khi không đọc được Drive**; sau khi đổi chỉ upload, không `pull` lại; nếu upload lỗi thì cờ `pendingHeader` bật và mọi lần thử lại dùng `merge_copy` (chỉ lấy nội dung, giữ header). Khe hở còn lại hẹp: máy khác sửa header cùng lúc. Sửa tận gốc cần bộ đếm thế hệ trong header (đổi format ⇒ tăng `format_version` + migration), chưa làm.
+
+**D.6 Gộp từ file khác.** `UnlockedVault::merge_copy(bytes)` mở bản sao bằng VK (bất kể bản đó tạo dưới password nào) và chỉ merge nội dung, không lấy header. File của vault khác bị từ chối (không giải mã được). Không dùng `pull` cho việc này vì `pull` lấy header của file kia.
+
+**D.7 Giới hạn đã biết.**
+- **Lịch sử clipboard của bàn phím** (Gboard, bàn phím hãng) giữ bản sao riêng mà app không xoá được. `EXTRA_IS_SENSITIVE` chỉ khiến bàn phím che chữ. Nên tắt lịch sử clipboard của bàn phím. Lối thoát: autofill (M5).
+- Clipboard xoá **thẳng** khi hết giờ (không kiểm tra nội dung), kể cả lúc app ở nền, vì để password nằm lại nguy hiểm hơn xoá nhầm. Process bị Android kill trước giờ hẹn thì không xoá được.
+- Chuỗi Dart không xoá khỏi RAM được (10.1); app chỉ giữ bí mật trong state khi người dùng bấm hiện.
+- Chỉ đồng bộ lúc mở khoá, lúc quay lại app và lúc lưu; chưa đồng bộ khi app đóng (cần WorkManager) hay định kỳ khi app mở lâu.
+- Đổi password không xoá được password/TOTP của entry có sẵn trong UI (để trống = giữ nguyên); chưa có lịch sử password và sửa custom field trong UI.
+- Quyền SAF dạng persistable có hạn mức hệ thống; mỗi file chọn thêm (gộp file khác) tốn một chỗ.
+- Mất quyền file (xoá dữ liệu Drive, đăng xuất) ⇒ banner và nút chọn lại file; dữ liệu vẫn còn trong bản cục bộ.
+
+**D.8 Đã kiểm trên thiết bị thật (Pixel 7a, Android 17).** SAF ghi đè "wt", vân tay lưu/mở, `FLAG_SECURE` (ảnh chụp đen), tạo/chọn vault trên Drive, mở khoá, auto-lock (nền, idle), TOTP khớp app authenticator, xoá clipboard, link, thêm/sửa/xoá, gộp file khác, backup, đổi password. **Chưa kiểm:** Android 8/8.1; vân tay mới được thêm sau khi bật (`keyInvalidated`).

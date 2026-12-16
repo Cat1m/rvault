@@ -21,7 +21,9 @@ import '../features/session/unlock_page.dart';
 GoRouter createRouter(GetIt di) {
   final session = di<SessionCubit>();
   return GoRouter(
-    refreshListenable: _StreamListenable(session.stream),
+    refreshListenable: _StreamListenable(
+      session.stream.map((state) => state.runtimeType).distinct(),
+    ),
     redirect: (_, state) {
       final location = state.matchedLocation;
       return switch (session.state) {

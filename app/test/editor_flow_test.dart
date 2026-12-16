@@ -1,3 +1,4 @@
+import 'package:app/src/features/session/vault_repository.dart';
 import 'package:app/src/rust/api/types.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -188,4 +189,19 @@ void main() {
 
     expect(find.byKey(const Key('save-entry')), findsOneWidget);
   });
+
+  testWidgets(
+    'saving while Drive is unreachable still closes the form and shows the banner',
+    (tester) async {
+      when(() => app.repository.save(any()))
+          .thenAnswer((_) async => CloudProblem.unreachable);
+      await openEditor(tester);
+      await tester.enterText(find.byKey(const Key('field-title')), 'Gmail');
+
+      await save(tester);
+
+      expect(find.byKey(const Key('add-entry')), findsOneWidget);
+      expect(find.textContaining('Chưa đọc được Drive'), findsOneWidget);
+    },
+  );
 }

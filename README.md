@@ -3,7 +3,8 @@
 Personal password manager: one encrypted file, synced through any cloud folder, merged automatically
 when several devices edit it. Rust core shared by a CLI and a Flutter app. Full spec: [docs/DESIGN.md](docs/DESIGN.md).
 
-Status: **M1** (`crates/vault-core`) and **M2** (`crates/vault-cli`, the `rvault` command) done. App (M3) not started.
+Status: **M1** (`crates/vault-core`), **M2** (`crates/vault-cli`, the `rvault` command) and **M3** (`app/`, the
+Android app) done. iOS, import/export and autofill are not started.
 
 ## Build & test
 
@@ -12,6 +13,10 @@ cargo test --workspace            # unit, property, sync-scenario and golden tes
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 ```
+
+Flutter app (from `app/`): `flutter analyze` and `flutter test`. Device tests need a phone:
+`flutter test integration_test/session_test.dart -d <ip:port>`. After changing `crates/vault-bridge/src/api/`, run
+`flutter_rust_bridge_codegen generate` in `app/`, then `cargo fmt --all`.
 
 Fuzzing needs nightly and Linux/WSL: `cd crates/vault-core && cargo +nightly fuzz run parse_header`.
 
@@ -48,6 +53,50 @@ rvault verify                                  # integrity, KDF cost, conflict c
 2. `rvault get test`, paste somewhere: it works. Wait 20 s, paste again: nothing.
 3. Windows: Win+V shows no entry for the password.
 4. Copy something else within 20 s of `get`: it is **not** cleared.
+
+## Phone app (Android)
+
+Needs Flutter (stable), the Android SDK and a Rust toolchain with the Android targets
+(`rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android`, plus
+`i686-linux-android` for debug builds).
+
+```sh
+cd app
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Setup on the phone (Google Drive, Android 8+):
+
+1. **New vault:** "Create a new vault", choose a folder in Drive, set a master password.
+   **Existing vault** (for example made by the CLI): "Choose an existing vault file", pick the `.rvault` file in Drive.
+2. Unlock with the master password; accept the fingerprint offer if you want it. The master password is asked again
+   every 14 days (changeable in Settings).
+3. Edits are saved at once: the app merges the Drive file, saves on the phone, uploads and reads the upload back.
+   If Drive cannot be reached, the edit stays on the phone and is retried at the next unlock or when you return to the app.
+
+Things to know:
+
+- **The master password cannot be recovered.** There is no reset.
+- Drive gives the app one file, not a folder, so conflict copies are not found automatically:
+  Settings has "Merge from another file".
+- Keyboards keep their own clipboard history that the app cannot clear. Turn it off in your keyboard's settings.
+- Changing the master password needs Drive to be reachable, and the other devices then need the new password.
+- Details and known limits: [docs/DESIGN.md](docs/DESIGN.md), Appendix D.
+
+### Manual check, phone and PC with Google Drive
+
+Use a test vault and a test password only.
+
+1. A vault made by the CLI on the PC (`rvault init --path <Drive folder>`, then `rvault add ...`) opens on the phone.
+2. A phone edit shows up in `rvault ls` once Drive has synced (point `--vault` at the synced file).
+3. PC and phone edit different entries while one is offline, then both sync: both edits survive.
+4. Fingerprint unlock works. After adding a new fingerprint in Android settings, the app asks for the master password.
+5. The screenshot and the recent-apps preview are blank.
+6. A copied password is gone from the clipboard after the configured time, also with the app in the background.
+7. Airplane mode: edit an entry, close the app completely, go back online, unlock: the edit reaches Drive.
+8. Return to the app after a PC edit: the new entry appears with the "merged from Drive" notice.
+9. Settings: change the timers and the language, merge a copy made by the CLI, restore a backup.
 
 ## What it protects against, and what it does not
 
