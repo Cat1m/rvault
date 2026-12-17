@@ -146,4 +146,82 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Mở khóa'), findsOneWidget);
     expect(find.text('Mail'), findsNothing);
   });
+
+  Future<void> reveal(WidgetTester tester, Finder finder) =>
+      tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+  void stubExtras() => stubEntry(
+    app.vault,
+    mail,
+    password: 's3cret-pw',
+    notes: 'private note',
+    customFields: const [
+      CustomFieldInput(name: 'PIN', value: '4921', hidden: true),
+      CustomFieldInput(name: 'Site', value: 'acme', hidden: false),
+    ],
+    history: const [HistoryItem(password: 'old-pw', replacedAt: 1000)],
+  );
+
+  testWidgets('custom fields: visible value shown, hidden one only on demand', (
+    tester,
+  ) async {
+    stubExtras();
+    await openMail(tester);
+    await reveal(tester, find.byKey(const Key('toggle-field-0')));
+
+    expect(find.text('acme'), findsOneWidget);
+    expect(find.text('PIN'), findsOneWidget);
+    expect(find.text('4921'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('toggle-field-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('4921'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('toggle-field-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('4921'), findsNothing);
+  });
+
+  testWidgets('copying a hidden custom field leaves it hidden', (tester) async {
+    stubExtras();
+    await openMail(tester);
+    await reveal(tester, find.byKey(const Key('copy-field-0')));
+
+    await tester.tap(find.byKey(const Key('copy-field-0')));
+    await tester.pumpAndSettle();
+
+    expect(app.clipboard.copies, ['4921']);
+    expect(find.text('4921'), findsNothing);
+  });
+
+  testWidgets('password history is closed until opened', (tester) async {
+    stubExtras();
+    await openMail(tester);
+    await reveal(tester, find.byKey(const Key('toggle-history')));
+
+    expect(find.text('Lịch sử password (1)'), findsOneWidget);
+    expect(find.text('old-pw'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('toggle-history')));
+    await tester.pumpAndSettle();
+    expect(find.text('old-pw'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('copy-history-0')));
+    await tester.pumpAndSettle();
+    expect(app.clipboard.copies, ['old-pw']);
+
+    await tester.tap(find.byKey(const Key('toggle-history')));
+    await tester.pumpAndSettle();
+    expect(find.text('old-pw'), findsNothing);
+  });
+
+  testWidgets('an entry without history shows no history row', (tester) async {
+    await openMail(tester);
+
+    expect(find.byKey(const Key('toggle-history')), findsNothing);
+  });
 }

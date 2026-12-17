@@ -26,6 +26,9 @@ class EditorCubit extends Cubit<EditorState> {
       notes: detail.hasNotes ? await vault.revealNotes(id: id!) : '',
       favorite: item.favorite,
       isSecureNote: item.isSecureNote,
+      hasPassword: detail.hasPassword,
+      hasTotp: detail.hasTotp,
+      customFields: await vault.revealCustomFields(id: id!),
     );
   }
 
@@ -33,6 +36,11 @@ class EditorCubit extends Cubit<EditorState> {
     final title = form.title.trim();
     if (title.isEmpty) {
       emit(const EditorState.failed(EditorError.titleRequired));
+      return;
+    }
+    final fields = _fields(form.customFields);
+    if (fields == null) {
+      emit(const EditorState.failed(EditorError.invalidFieldName));
       return;
     }
     emit(const EditorState.saving());
@@ -50,6 +58,7 @@ class EditorCubit extends Cubit<EditorState> {
             notes: form.notes,
             totpUri: form.totpUri,
             favorite: form.favorite,
+            customFields: fields,
           ),
         );
         _unsaved = true;
@@ -62,9 +71,10 @@ class EditorCubit extends Cubit<EditorState> {
             urls: _split(form.urls),
             tags: _split(form.tags),
             favorite: form.favorite,
-            password: form.password.isEmpty ? null : form.password,
+            password: _secret(form.password, clear: form.clearPassword),
             notes: form.notes,
-            totpUri: form.totpUri.isEmpty ? null : form.totpUri,
+            totpUri: _secret(form.totpUri, clear: form.clearTotp),
+            customFields: fields,
           ),
         );
         _unsaved = _unsaved || changed;
@@ -96,6 +106,26 @@ class EditorCubit extends Cubit<EditorState> {
     } on Exception {
       emit(const EditorState.failed(EditorError.saveFailed));
     }
+  }
+
+  String? _secret(String text, {required bool clear}) {
+    if (clear) return '';
+    return text.isEmpty ? null : text;
+  }
+
+  /// Null when a row has a value but no name, or two rows share a name (the core finds fields by name).
+  List<CustomFieldInput>? _fields(List<CustomFieldInput> rows) {
+    final fields = <CustomFieldInput>[];
+    final seen = <String>{};
+    for (final row in rows) {
+      final name = row.name.trim();
+      if (name.isEmpty && row.value.isEmpty) continue;
+      if (name.isEmpty || !seen.add(name.toLowerCase())) return null;
+      fields.add(
+        CustomFieldInput(name: name, value: row.value, hidden: row.hidden),
+      );
+    }
+    return fields;
   }
 
   List<String> _split(String text) => [

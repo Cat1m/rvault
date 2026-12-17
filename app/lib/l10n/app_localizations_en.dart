@@ -383,4 +383,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismiss => 'Dismiss';
+
+  @override
+  String get clearField => 'Remove';
+
+  @override
+  String get undoClear => 'Undo';
+
+  @override
+  String get clearedOnSave => 'Will be removed when saved';
+
+  @override
+  String get customFields => 'Custom fields';
+
+  @override
+  String get addField => 'Add field';
+
+  @override
+  String get fieldName => 'Field name';
+
+  @override
+  String get fieldValue => 'Value';
+
+  @override
+  String get hideValue => 'Hide value';
+
+  @override
+  String get removeField => 'Remove field';
+
+  @override
+  String get invalidFieldName =>
+      'Each field needs a name, and names must be unique';
+
+  @override
+  String passwordHistory(int n) {
+    return 'Password history ($n)';
+  }
+
+  @override
+  String get currentPassword => 'Current master password';
+
+  @override
+  String get currentPasswordWrong => 'The current master password is wrong';
 }

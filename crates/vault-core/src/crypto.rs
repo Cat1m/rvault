@@ -125,27 +125,33 @@ pub fn open_with_key(file: &[u8], vk: &VaultKey) -> Result<(Header, Zeroizing<Ve
     Ok((header, Zeroizing::new(plaintext)))
 }
 
-/// Unwraps the vault key with the master password, then decrypts the body.
-pub fn open_with_password(
-    file: &[u8],
-    password: &[u8],
-) -> Result<(Header, VaultKey, Zeroizing<Vec<u8>>)> {
-    let (header, _) = Header::parse(file)?;
+/// Unwraps the vault key stored in `header` with the master password (runs Argon2).
+pub fn unwrap_vk(header: &Header, password: &[u8]) -> Result<VaultKey> {
     let kek = derive_kek(password, &header.kdf_salt, header.kdf)?;
+    let aad = header.encode();
     let vk_bytes = Zeroizing::new(
         cipher(&kek)
             .decrypt(
                 &XNonce::from(header.wrap_nonce),
                 Payload {
                     msg: &header.wrapped_vk,
-                    aad: &file[..WRAP_AAD_END],
+                    aad: &aad[..WRAP_AAD_END],
                 },
             )
             .map_err(|_| Error::WrongPasswordOrCorrupted)?,
     );
     let mut raw = [0u8; 32];
     raw.copy_from_slice(&vk_bytes);
-    let vk = VaultKey::from_bytes(raw);
+    Ok(VaultKey::from_bytes(raw))
+}
+
+/// Unwraps the vault key with the master password, then decrypts the body.
+pub fn open_with_password(
+    file: &[u8],
+    password: &[u8],
+) -> Result<(Header, VaultKey, Zeroizing<Vec<u8>>)> {
+    let (header, _) = Header::parse(file)?;
+    let vk = unwrap_vk(&header, password)?;
     let (header, plaintext) = open_with_key(file, &vk)?;
     Ok((header, vk, plaintext))
 }

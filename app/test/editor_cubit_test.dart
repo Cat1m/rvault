@@ -35,6 +35,7 @@ void main() {
         notes: '',
         totpUri: '',
         favorite: false,
+        customFields: [],
       ),
     );
     registerFallbackValue(
@@ -44,6 +45,7 @@ void main() {
         urls: [],
         tags: [],
         favorite: false,
+        customFields: [],
       ),
     );
   });
@@ -228,4 +230,122 @@ void main() {
       expect(prefilled.totpUri, isEmpty);
     },
   );
+
+  EntryEdit edited() =>
+      verify(
+            () => session.updateEntry(
+              id: '1',
+              edit: captureAny(named: 'edit'),
+            ),
+          ).captured.single
+          as EntryEdit;
+
+  group('clearing', () {
+    setUp(() => cubit = EditorCubit(session, () async => persisted++, id: '1'));
+
+    test('clearing the password sends an empty string', () async {
+      await cubit.save(const EntryForm(title: 'Mail', clearPassword: true));
+
+      expect(edited().password, '');
+    });
+
+    test('clearing the TOTP sends an empty string', () async {
+      await cubit.save(const EntryForm(title: 'Mail', clearTotp: true));
+
+      expect(edited().totpUri, '');
+    });
+
+    test('an empty password without clear still keeps it', () async {
+      await cubit.save(const EntryForm(title: 'Mail'));
+
+      expect(edited().password, isNull);
+    });
+
+    test('clear wins over text left in the field', () async {
+      await cubit.save(
+        const EntryForm(title: 'Mail', password: 'typed', clearPassword: true),
+      );
+
+      expect(edited().password, '');
+    });
+  });
+
+  group('custom fields', () {
+    const pin = CustomFieldInput(name: 'PIN', value: '4921', hidden: true);
+
+    test('are sent whole when adding', () async {
+      await cubit.save(const EntryForm(title: 'Bank', customFields: [pin]));
+
+      expect(added().customFields, [pin]);
+    });
+
+    test('are sent whole when editing, so removed rows disappear', () async {
+      cubit = EditorCubit(session, () async => persisted++, id: '1');
+
+      await cubit.save(const EntryForm(title: 'Bank'));
+
+      expect(edited().customFields, isEmpty);
+    });
+
+    test('rows with no name and no value are dropped', () async {
+      const blank = CustomFieldInput(name: ' ', value: '', hidden: false);
+
+      await cubit.save(
+        const EntryForm(title: 'Bank', customFields: [blank, pin]),
+      );
+
+      expect(added().customFields, [pin]);
+    });
+
+    test('a value without a name is refused before the bridge', () async {
+      const nameless = CustomFieldInput(name: '', value: 'x', hidden: false);
+
+      await cubit.save(
+        const EntryForm(title: 'Bank', customFields: [nameless]),
+      );
+
+      expect(
+        cubit.state,
+        const EditorState.failed(EditorError.invalidFieldName),
+      );
+      verifyNever(() => session.addEntry(entry: any(named: 'entry')));
+    });
+
+    test('duplicate names are refused before the bridge', () async {
+      const other = CustomFieldInput(name: 'pin', value: '1', hidden: false);
+
+      await cubit.save(
+        const EntryForm(title: 'Bank', customFields: [pin, other]),
+      );
+
+      expect(
+        cubit.state,
+        const EditorState.failed(EditorError.invalidFieldName),
+      );
+      verifyNever(() => session.addEntry(entry: any(named: 'entry')));
+    });
+
+    test('prefill loads them with their values', () async {
+      stubEntry(session, entryItem('1', 'Bank'), customFields: [pin]);
+      cubit = EditorCubit(session, () async {}, id: '1');
+
+      final prefilled = await cubit.prefill();
+
+      expect(prefilled.customFields, [pin]);
+    });
+  });
+
+  test('prefill tells the form whether a password and TOTP exist', () async {
+    stubEntry(
+      session,
+      entryItem('1', 'Mail'),
+      password: 'p',
+      totp: () => const TotpNow(code: '1', secondsLeft: 1, period: 30),
+    );
+    cubit = EditorCubit(session, () async {}, id: '1');
+
+    final prefilled = await cubit.prefill();
+
+    expect((prefilled.hasPassword, prefilled.hasTotp), (true, true));
+  });
 }

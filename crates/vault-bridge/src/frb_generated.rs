@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1248577299;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1804813358;
 
 // Section: executor
 
@@ -145,6 +145,59 @@ fn wire__crate__api__vault__VaultSession_change_password_impl(
                     let output_ok = crate::api::vault::VaultSession::change_password(
                         &mut *api_that_guard,
                         api_new_password,
+                    )?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__vault__VaultSession_check_password_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "VaultSession_check_password",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VaultSession>,
+            >>::sse_decode(&mut deserializer);
+            let api_password = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::BridgeError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::vault::VaultSession::check_password(
+                        &*api_that_guard,
+                        api_password,
                     )?;
                     Ok(output_ok)
                 })())
@@ -772,6 +825,59 @@ fn wire__crate__api__vault__VaultSession_reveal_custom_field_impl(
                         &*api_that_guard,
                         api_id,
                         api_name,
+                    )?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__vault__VaultSession_reveal_custom_fields_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "VaultSession_reveal_custom_fields",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<VaultSession>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::types::BridgeError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::vault::VaultSession::reveal_custom_fields(
+                        &*api_that_guard,
+                        api_id,
                     )?;
                     Ok(output_ok)
                 })())
@@ -1479,6 +1585,32 @@ impl SseDecode for crate::api::types::BridgeError {
     }
 }
 
+impl SseDecode for crate::api::types::CustomFieldInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_hidden = <bool>::sse_decode(deserializer);
+        return crate::api::types::CustomFieldInfo {
+            name: var_name,
+            hidden: var_hidden,
+        };
+    }
+}
+
+impl SseDecode for crate::api::types::CustomFieldInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_value = <String>::sse_decode(deserializer);
+        let mut var_hidden = <bool>::sse_decode(deserializer);
+        return crate::api::types::CustomFieldInput {
+            name: var_name,
+            value: var_value,
+            hidden: var_hidden,
+        };
+    }
+}
+
 impl SseDecode for crate::api::types::EntryDetail {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1486,7 +1618,8 @@ impl SseDecode for crate::api::types::EntryDetail {
         let mut var_hasPassword = <bool>::sse_decode(deserializer);
         let mut var_hasNotes = <bool>::sse_decode(deserializer);
         let mut var_hasTotp = <bool>::sse_decode(deserializer);
-        let mut var_customFieldNames = <Vec<String>>::sse_decode(deserializer);
+        let mut var_customFields =
+            <Vec<crate::api::types::CustomFieldInfo>>::sse_decode(deserializer);
         let mut var_historyCount = <u32>::sse_decode(deserializer);
         let mut var_modifiedAt = <i64>::sse_decode(deserializer);
         return crate::api::types::EntryDetail {
@@ -1494,7 +1627,7 @@ impl SseDecode for crate::api::types::EntryDetail {
             has_password: var_hasPassword,
             has_notes: var_hasNotes,
             has_totp: var_hasTotp,
-            custom_field_names: var_customFieldNames,
+            custom_fields: var_customFields,
             history_count: var_historyCount,
             modified_at: var_modifiedAt,
         };
@@ -1512,6 +1645,8 @@ impl SseDecode for crate::api::types::EntryEdit {
         let mut var_password = <Option<String>>::sse_decode(deserializer);
         let mut var_notes = <Option<String>>::sse_decode(deserializer);
         let mut var_totpUri = <Option<String>>::sse_decode(deserializer);
+        let mut var_customFields =
+            <Vec<crate::api::types::CustomFieldInput>>::sse_decode(deserializer);
         return crate::api::types::EntryEdit {
             title: var_title,
             username: var_username,
@@ -1521,6 +1656,7 @@ impl SseDecode for crate::api::types::EntryEdit {
             password: var_password,
             notes: var_notes,
             totp_uri: var_totpUri,
+            custom_fields: var_customFields,
         };
     }
 }
@@ -1647,6 +1783,34 @@ impl SseDecode for Vec<crate::api::types::BackupItem> {
     }
 }
 
+impl SseDecode for Vec<crate::api::types::CustomFieldInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::CustomFieldInfo>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::types::CustomFieldInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::types::CustomFieldInput>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::types::EntryItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1709,6 +1873,8 @@ impl SseDecode for crate::api::types::NewEntry {
         let mut var_notes = <String>::sse_decode(deserializer);
         let mut var_totpUri = <String>::sse_decode(deserializer);
         let mut var_favorite = <bool>::sse_decode(deserializer);
+        let mut var_customFields =
+            <Vec<crate::api::types::CustomFieldInput>>::sse_decode(deserializer);
         return crate::api::types::NewEntry {
             is_secure_note: var_isSecureNote,
             title: var_title,
@@ -1719,6 +1885,7 @@ impl SseDecode for crate::api::types::NewEntry {
             notes: var_notes,
             totp_uri: var_totpUri,
             favorite: var_favorite,
+            custom_fields: var_customFields,
         };
     }
 }
@@ -1849,96 +2016,108 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        3 => wire__crate__api__vault__VaultSession_delete_entry_impl(
+        3 => wire__crate__api__vault__VaultSession_check_password_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        4 => wire__crate__api__vault__VaultSession_detail_impl(port, ptr, rust_vec_len, data_len),
-        5 => {
+        4 => wire__crate__api__vault__VaultSession_delete_entry_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        5 => wire__crate__api__vault__VaultSession_detail_impl(port, ptr, rust_vec_len, data_len),
+        6 => {
             wire__crate__api__vault__VaultSession_file_bytes_impl(port, ptr, rust_vec_len, data_len)
         }
-        6 => wire__crate__api__vault__VaultSession_healed_from_mirror_impl(
+        7 => wire__crate__api__vault__VaultSession_healed_from_mirror_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        7 => wire__crate__api__vault__VaultSession_list_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__vault__VaultSession_list_backups_impl(
+        8 => wire__crate__api__vault__VaultSession_list_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__vault__VaultSession_list_backups_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        9 => {
+        10 => {
             wire__crate__api__vault__VaultSession_merge_copy_impl(port, ptr, rust_vec_len, data_len)
         }
-        10 => wire__crate__api__vault__VaultSession_mirror_problem_impl(
+        11 => wire__crate__api__vault__VaultSession_mirror_problem_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        11 => wire__crate__api__vault__VaultSession_password_history_impl(
+        12 => wire__crate__api__vault__VaultSession_password_history_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        12 => wire__crate__api__vault__VaultSession_pull_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__vault__VaultSession_restore_backup_impl(
+        13 => wire__crate__api__vault__VaultSession_pull_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__vault__VaultSession_restore_backup_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api__vault__VaultSession_reveal_custom_field_impl(
+        15 => wire__crate__api__vault__VaultSession_reveal_custom_field_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        15 => wire__crate__api__vault__VaultSession_reveal_notes_impl(
+        16 => wire__crate__api__vault__VaultSession_reveal_custom_fields_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__vault__VaultSession_reveal_password_impl(
+        17 => wire__crate__api__vault__VaultSession_reveal_notes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api__vault__VaultSession_save_impl(port, ptr, rust_vec_len, data_len),
-        18 => {
+        18 => wire__crate__api__vault__VaultSession_reveal_password_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        19 => wire__crate__api__vault__VaultSession_save_impl(port, ptr, rust_vec_len, data_len),
+        20 => {
             wire__crate__api__vault__VaultSession_totp_now_impl(port, ptr, rust_vec_len, data_len)
         }
-        19 => wire__crate__api__vault__VaultSession_update_entry_impl(
+        21 => wire__crate__api__vault__VaultSession_update_entry_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => {
+        22 => {
             wire__crate__api__vault__VaultSession_vault_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => wire__crate__api__vault__VaultSession_verify_upload_impl(
+        23 => wire__crate__api__vault__VaultSession_verify_upload_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api__tools__assess_strength_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__tools__bridge_version_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__vault__create_vault_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__tools__generate_passphrase_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__tools__generate_password_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__tools__new_device_id_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__vault__open_with_key_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__vault__open_with_password_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__tools__assess_strength_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__tools__bridge_version_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__vault__create_vault_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__tools__generate_passphrase_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__tools__generate_password_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__tools__new_device_id_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__vault__open_with_key_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__vault__open_with_password_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2013,6 +2192,49 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::BridgeError>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::CustomFieldInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.hidden.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::CustomFieldInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::CustomFieldInfo>
+    for crate::api::types::CustomFieldInfo
+{
+    fn into_into_dart(self) -> crate::api::types::CustomFieldInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::types::CustomFieldInput {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.hidden.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::types::CustomFieldInput
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::types::CustomFieldInput>
+    for crate::api::types::CustomFieldInput
+{
+    fn into_into_dart(self) -> crate::api::types::CustomFieldInput {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::types::EntryDetail {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2020,7 +2242,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::EntryDetail {
             self.has_password.into_into_dart().into_dart(),
             self.has_notes.into_into_dart().into_dart(),
             self.has_totp.into_into_dart().into_dart(),
-            self.custom_field_names.into_into_dart().into_dart(),
+            self.custom_fields.into_into_dart().into_dart(),
             self.history_count.into_into_dart().into_dart(),
             self.modified_at.into_into_dart().into_dart(),
         ]
@@ -2050,6 +2272,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::EntryEdit {
             self.password.into_into_dart().into_dart(),
             self.notes.into_into_dart().into_dart(),
             self.totp_uri.into_into_dart().into_dart(),
+            self.custom_fields.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2201,6 +2424,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::types::NewEntry {
             self.notes.into_into_dart().into_dart(),
             self.totp_uri.into_into_dart().into_dart(),
             self.favorite.into_into_dart().into_dart(),
+            self.custom_fields.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2339,6 +2563,23 @@ impl SseEncode for crate::api::types::BridgeError {
     }
 }
 
+impl SseEncode for crate::api::types::CustomFieldInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.hidden, serializer);
+    }
+}
+
+impl SseEncode for crate::api::types::CustomFieldInput {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.value, serializer);
+        <bool>::sse_encode(self.hidden, serializer);
+    }
+}
+
 impl SseEncode for crate::api::types::EntryDetail {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2346,7 +2587,7 @@ impl SseEncode for crate::api::types::EntryDetail {
         <bool>::sse_encode(self.has_password, serializer);
         <bool>::sse_encode(self.has_notes, serializer);
         <bool>::sse_encode(self.has_totp, serializer);
-        <Vec<String>>::sse_encode(self.custom_field_names, serializer);
+        <Vec<crate::api::types::CustomFieldInfo>>::sse_encode(self.custom_fields, serializer);
         <u32>::sse_encode(self.history_count, serializer);
         <i64>::sse_encode(self.modified_at, serializer);
     }
@@ -2363,6 +2604,7 @@ impl SseEncode for crate::api::types::EntryEdit {
         <Option<String>>::sse_encode(self.password, serializer);
         <Option<String>>::sse_encode(self.notes, serializer);
         <Option<String>>::sse_encode(self.totp_uri, serializer);
+        <Vec<crate::api::types::CustomFieldInput>>::sse_encode(self.custom_fields, serializer);
     }
 }
 
@@ -2466,6 +2708,26 @@ impl SseEncode for Vec<crate::api::types::BackupItem> {
     }
 }
 
+impl SseEncode for Vec<crate::api::types::CustomFieldInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::CustomFieldInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::types::CustomFieldInput> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::types::CustomFieldInput>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::types::EntryItem> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2517,6 +2779,7 @@ impl SseEncode for crate::api::types::NewEntry {
         <String>::sse_encode(self.notes, serializer);
         <String>::sse_encode(self.totp_uri, serializer);
         <bool>::sse_encode(self.favorite, serializer);
+        <Vec<crate::api::types::CustomFieldInput>>::sse_encode(self.custom_fields, serializer);
     }
 }
 

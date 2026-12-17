@@ -179,6 +179,7 @@ class _DetailPageState extends State<DetailPage> {
               copyTooltip: l10n.copy,
               onCopy: () => _copy(_cubit.copyPassword),
             ),
+          if (s.detail.historyCount > 0) ..._history(context, l10n, s),
           if (s.totp case final totp?) _totp(l10n, totp),
           for (final (i, url) in item.urls.indexed)
             _Field(
@@ -188,6 +189,21 @@ class _DetailPageState extends State<DetailPage> {
               copyIcon: Icons.open_in_new,
               copyTooltip: l10n.openLink,
               onCopy: () => _open(url),
+            ),
+          for (final (i, field) in s.detail.customFields.indexed)
+            _Field(
+              label: field.name,
+              value: s.fields[field.name] ?? (field.hidden ? '••••••••' : ''),
+              toggleKey: field.hidden ? Key('toggle-field-$i') : null,
+              revealed: s.fields.containsKey(field.name),
+              showTooltip: l10n.show,
+              hideTooltip: l10n.hide,
+              onToggle: field.hidden
+                  ? () => _cubit.toggleField(field.name)
+                  : null,
+              copyKey: Key('copy-field-$i'),
+              copyTooltip: l10n.copy,
+              onCopy: () => _copy(() => _cubit.copyField(field.name)),
             ),
           if (s.detail.hasNotes)
             _Field(
@@ -210,6 +226,35 @@ class _DetailPageState extends State<DetailPage> {
         ],
       ),
     );
+  }
+
+  List<Widget> _history(
+    BuildContext context,
+    AppLocalizations l10n,
+    DetailLoaded s,
+  ) {
+    final dates = MaterialLocalizations.of(context);
+    return [
+      ListTile(
+        key: const Key('toggle-history'),
+        title: Text(l10n.passwordHistory(s.detail.historyCount)),
+        trailing: Icon(
+          s.history == null ? Icons.expand_more : Icons.expand_less,
+        ),
+        onTap: _cubit.toggleHistory,
+      ),
+      if (s.history case final history?)
+        for (final (i, item) in history.indexed)
+          _Field(
+            label: dates.formatShortDate(
+              DateTime.fromMillisecondsSinceEpoch(item.replacedAt),
+            ),
+            value: item.password,
+            copyKey: Key('copy-history-$i'),
+            copyTooltip: l10n.copy,
+            onCopy: () => _copy(() => _cubit.copyHistory(i)),
+          ),
+    ];
   }
 
   Widget _totp(AppLocalizations l10n, TotpNow totp) => ListTile(

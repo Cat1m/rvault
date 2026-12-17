@@ -189,5 +189,25 @@
       }
     }
   },
-  "dismiss": "Đóng"
+  "dismiss": "Đóng",
+  "clearField": "Xóa",
+  "undoClear": "Hoàn tác",
+  "clearedOnSave": "Sẽ xóa khi lưu",
+  "customFields": "Trường tùy chỉnh",
+  "addField": "Thêm trường",
+  "fieldName": "Tên trường",
+  "fieldValue": "Giá trị",
+  "hideValue": "Ẩn giá trị",
+  "removeField": "Xóa trường",
+  "invalidFieldName": "Mỗi trường cần một tên và không được trùng tên",
+  "passwordHistory": "Lịch sử password ({n})",
+  "currentPassword": "Master password hiện tại",
+  "currentPasswordWrong": "Master password hiện tại không đúng",
+  "@passwordHistory": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

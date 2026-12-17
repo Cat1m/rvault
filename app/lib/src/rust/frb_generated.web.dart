@@ -78,6 +78,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BridgeError dco_decode_bridge_error(dynamic raw);
 
   @protected
+  CustomFieldInfo dco_decode_custom_field_info(dynamic raw);
+
+  @protected
+  CustomFieldInput dco_decode_custom_field_input(dynamic raw);
+
+  @protected
   EntryDetail dco_decode_entry_detail(dynamic raw);
 
   @protected
@@ -112,6 +118,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BackupItem> dco_decode_list_backup_item(dynamic raw);
+
+  @protected
+  List<CustomFieldInfo> dco_decode_list_custom_field_info(dynamic raw);
+
+  @protected
+  List<CustomFieldInput> dco_decode_list_custom_field_input(dynamic raw);
 
   @protected
   List<EntryItem> dco_decode_list_entry_item(dynamic raw);
@@ -213,6 +225,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BridgeError sse_decode_bridge_error(SseDeserializer deserializer);
 
   @protected
+  CustomFieldInfo sse_decode_custom_field_info(SseDeserializer deserializer);
+
+  @protected
+  CustomFieldInput sse_decode_custom_field_input(SseDeserializer deserializer);
+
+  @protected
   EntryDetail sse_decode_entry_detail(SseDeserializer deserializer);
 
   @protected
@@ -247,6 +265,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BackupItem> sse_decode_list_backup_item(SseDeserializer deserializer);
+
+  @protected
+  List<CustomFieldInfo> sse_decode_list_custom_field_info(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CustomFieldInput> sse_decode_list_custom_field_input(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<EntryItem> sse_decode_list_entry_item(SseDeserializer deserializer);
@@ -366,6 +394,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bridge_error(BridgeError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_custom_field_info(
+    CustomFieldInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_custom_field_input(
+    CustomFieldInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_entry_detail(EntryDetail self, SseSerializer serializer);
 
   @protected
@@ -401,6 +441,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_backup_item(
     List<BackupItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_custom_field_info(
+    List<CustomFieldInfo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_custom_field_input(
+    List<CustomFieldInput> self,
     SseSerializer serializer,
   );
 

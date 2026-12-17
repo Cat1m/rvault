@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use uuid::Uuid;
-use vault_core::model::{Entry, EntryKind};
+use vault_core::model::{CustomField, Entry, EntryKind};
 use vault_core::{
     Credential, DeviceId, EntryDraft, EntryPatch, EntrySummary, Error, Filter, KdfParams, Options,
     Secret, UnlockedVault, VaultKey, backup, clock, totp,
@@ -109,6 +109,25 @@ fn present(s: String) -> Option<String> {
     Some(s).filter(|s| !s.is_empty())
 }
 
+fn custom_fields(inputs: Vec<CustomFieldInput>) -> Result<Vec<CustomField>, BridgeError> {
+    let mut fields: Vec<CustomField> = Vec::with_capacity(inputs.len());
+    for input in inputs {
+        let name = input.name.trim().to_owned();
+        if name.is_empty() || fields.iter().any(|f| f.name == name) {
+            return Err(BridgeError {
+                kind: ErrorKind::InvalidInput,
+                message: "custom field names must be unique and not empty".into(),
+            });
+        }
+        fields.push(CustomField {
+            name,
+            value: Secret::new(input.value),
+            hidden: input.hidden,
+        });
+    }
+    Ok(fields)
+}
+
 impl VaultSession {
     fn entry(&self, id: &str) -> Result<&Entry, BridgeError> {
         self.vault
@@ -141,7 +160,14 @@ impl VaultSession {
             has_password: e.password.is_some(),
             has_notes: e.notes.is_some(),
             has_totp: e.totp.is_some(),
-            custom_field_names: e.custom_fields.iter().map(|f| f.name.clone()).collect(),
+            custom_fields: e
+                .custom_fields
+                .iter()
+                .map(|f| CustomFieldInfo {
+                    name: f.name.clone(),
+                    hidden: f.hidden,
+                })
+                .collect(),
             history_count: e.password_history.len() as u32,
             modified_at: e.modified_at,
         })
@@ -178,6 +204,23 @@ impl VaultSession {
             .to_owned())
     }
 
+    pub fn reveal_custom_fields(&self, id: String) -> Result<Vec<CustomFieldInput>, BridgeError> {
+        Ok(self
+            .entry(&id)?
+            .custom_fields
+            .iter()
+            .map(|f| CustomFieldInput {
+                name: f.name.clone(),
+                value: f.value.expose().to_owned(),
+                hidden: f.hidden,
+            })
+            .collect())
+    }
+
+    pub fn check_password(&self, password: String) -> Result<bool, BridgeError> {
+        Ok(self.vault.check_password(&Secret::new(password))?)
+    }
+
     pub fn password_history(&self, id: String) -> Result<Vec<HistoryItem>, BridgeError> {
         let history = &self.entry(&id)?.password_history;
         Ok(history
@@ -204,6 +247,7 @@ impl VaultSession {
     }
 
     pub fn add_entry(&mut self, entry: NewEntry) -> Result<String, BridgeError> {
+        let custom_fields = custom_fields(entry.custom_fields)?;
         let totp = present(entry.totp_uri)
             .map(|uri| totp::parse_otpauth_uri(&uri))
             .transpose()?;
@@ -221,12 +265,13 @@ impl VaultSession {
             notes: present(entry.notes).map(Secret::new),
             totp,
             favorite: entry.favorite,
-            custom_fields: Vec::new(),
+            custom_fields,
         });
         Ok(id.to_string())
     }
 
     pub fn update_entry(&mut self, id: String, edit: EntryEdit) -> Result<bool, BridgeError> {
+        let custom_fields = custom_fields(edit.custom_fields)?;
         let totp = match edit.totp_uri {
             None => None,
             Some(uri) => Some(
@@ -244,6 +289,7 @@ impl VaultSession {
             password: edit.password.map(|p| present(p).map(Secret::new)),
             notes: edit.notes.map(|n| present(n).map(Secret::new)),
             totp,
+            custom_fields: Some(custom_fields),
             ..EntryPatch::default()
         };
         Ok(self.vault.update(parse_id(&id)?, patch)?)

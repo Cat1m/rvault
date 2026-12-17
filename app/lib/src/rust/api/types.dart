@@ -51,12 +51,54 @@ class BridgeError implements FrbException {
           message == other.message;
 }
 
+class CustomFieldInfo {
+  final String name;
+  final bool hidden;
+
+  const CustomFieldInfo({required this.name, required this.hidden});
+
+  @override
+  int get hashCode => name.hashCode ^ hidden.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomFieldInfo &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          hidden == other.hidden;
+}
+
+class CustomFieldInput {
+  final String name;
+  final String value;
+  final bool hidden;
+
+  const CustomFieldInput({
+    required this.name,
+    required this.value,
+    required this.hidden,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ value.hashCode ^ hidden.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomFieldInput &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          value == other.value &&
+          hidden == other.hidden;
+}
+
 class EntryDetail {
   final EntryItem item;
   final bool hasPassword;
   final bool hasNotes;
   final bool hasTotp;
-  final List<String> customFieldNames;
+  final List<CustomFieldInfo> customFields;
   final int historyCount;
   final PlatformInt64 modifiedAt;
 
@@ -65,7 +107,7 @@ class EntryDetail {
     required this.hasPassword,
     required this.hasNotes,
     required this.hasTotp,
-    required this.customFieldNames,
+    required this.customFields,
     required this.historyCount,
     required this.modifiedAt,
   });
@@ -76,7 +118,7 @@ class EntryDetail {
       hasPassword.hashCode ^
       hasNotes.hashCode ^
       hasTotp.hashCode ^
-      customFieldNames.hashCode ^
+      customFields.hashCode ^
       historyCount.hashCode ^
       modifiedAt.hashCode;
 
@@ -89,7 +131,7 @@ class EntryDetail {
           hasPassword == other.hasPassword &&
           hasNotes == other.hasNotes &&
           hasTotp == other.hasTotp &&
-          customFieldNames == other.customFieldNames &&
+          customFields == other.customFields &&
           historyCount == other.historyCount &&
           modifiedAt == other.modifiedAt;
 }
@@ -103,6 +145,7 @@ class EntryEdit {
   final String? password;
   final String? notes;
   final String? totpUri;
+  final List<CustomFieldInput> customFields;
 
   const EntryEdit({
     required this.title,
@@ -113,6 +156,7 @@ class EntryEdit {
     this.password,
     this.notes,
     this.totpUri,
+    required this.customFields,
   });
 
   @override
@@ -124,7 +168,8 @@ class EntryEdit {
       favorite.hashCode ^
       password.hashCode ^
       notes.hashCode ^
-      totpUri.hashCode;
+      totpUri.hashCode ^
+      customFields.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -138,7 +183,8 @@ class EntryEdit {
           favorite == other.favorite &&
           password == other.password &&
           notes == other.notes &&
-          totpUri == other.totpUri;
+          totpUri == other.totpUri &&
+          customFields == other.customFields;
 }
 
 class EntryItem {
@@ -288,6 +334,7 @@ class NewEntry {
   final String notes;
   final String totpUri;
   final bool favorite;
+  final List<CustomFieldInput> customFields;
 
   const NewEntry({
     required this.isSecureNote,
@@ -299,6 +346,7 @@ class NewEntry {
     required this.notes,
     required this.totpUri,
     required this.favorite,
+    required this.customFields,
   });
 
   @override
@@ -311,7 +359,8 @@ class NewEntry {
       tags.hashCode ^
       notes.hashCode ^
       totpUri.hashCode ^
-      favorite.hashCode;
+      favorite.hashCode ^
+      customFields.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -326,7 +375,8 @@ class NewEntry {
           tags == other.tags &&
           notes == other.notes &&
           totpUri == other.totpUri &&
-          favorite == other.favorite;
+          favorite == other.favorite &&
+          customFields == other.customFields;
 }
 
 class SaveResult {

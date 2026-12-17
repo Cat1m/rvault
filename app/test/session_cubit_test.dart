@@ -179,6 +179,21 @@ void main() {
     },
   );
 
+  test('checkPassword asks the open vault', () async {
+    await cubit.unlock('old');
+    when(() => gateway.session.checkPassword(password: 'old'))
+        .thenAnswer((_) async => true);
+    when(() => gateway.session.checkPassword(password: 'nope'))
+        .thenAnswer((_) async => false);
+
+    expect(await cubit.checkPassword('old'), isTrue);
+    expect(await cubit.checkPassword('nope'), isFalse);
+  });
+
+  test('checkPassword is false while locked', () async {
+    expect(await cubit.checkPassword('old'), isFalse);
+  });
+
   test('merging another copy reports how many changes it brought', () async {
     await cubit.unlock('old');
     when(() => gateway.session.mergeCopy(copy: any(named: 'copy')))

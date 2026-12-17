@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `entry`, `item`, `not_found`, `parse_id`, `present`, `split`
+// These functions are ignored because they are not marked as `pub`: `custom_fields`, `entry`, `item`, `not_found`, `parse_id`, `present`, `split`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 Future<VaultSession> createVault({
@@ -41,6 +41,8 @@ abstract class VaultSession implements RustOpaqueInterface {
 
   Future<SaveResult> changePassword({required String newPassword});
 
+  Future<bool> checkPassword({required String password});
+
   Future<void> deleteEntry({required String id});
 
   Future<EntryDetail> detail({required String id});
@@ -68,6 +70,8 @@ abstract class VaultSession implements RustOpaqueInterface {
   Future<void> restoreBackup({required String path});
 
   Future<String> revealCustomField({required String id, required String name});
+
+  Future<List<CustomFieldInput>> revealCustomFields({required String id});
 
   Future<String> revealNotes({required String id});
 

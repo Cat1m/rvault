@@ -123,12 +123,12 @@ return loaded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function()?  missing,TResult Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp)?  loaded,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function()?  missing,TResult Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp,  Map<String, String> fields,  List<HistoryItem>? history)?  loaded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DetailLoading() when loading != null:
 return loading();case DetailMissing() when missing != null:
 return missing();case DetailLoaded() when loaded != null:
-return loaded(_that.detail,_that.password,_that.notes,_that.totp);case _:
+return loaded(_that.detail,_that.password,_that.notes,_that.totp,_that.fields,_that.history);case _:
   return orElse();
 
 }
@@ -146,12 +146,12 @@ return loaded(_that.detail,_that.password,_that.notes,_that.totp);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function()  missing,required TResult Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp)  loaded,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function()  missing,required TResult Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp,  Map<String, String> fields,  List<HistoryItem>? history)  loaded,}) {final _that = this;
 switch (_that) {
 case DetailLoading():
 return loading();case DetailMissing():
 return missing();case DetailLoaded():
-return loaded(_that.detail,_that.password,_that.notes,_that.totp);}
+return loaded(_that.detail,_that.password,_that.notes,_that.totp,_that.fields,_that.history);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +165,12 @@ return loaded(_that.detail,_that.password,_that.notes,_that.totp);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function()?  missing,TResult? Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp)?  loaded,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function()?  missing,TResult? Function( EntryDetail detail,  String? password,  String? notes,  TotpNow? totp,  Map<String, String> fields,  List<HistoryItem>? history)?  loaded,}) {final _that = this;
 switch (_that) {
 case DetailLoading() when loading != null:
 return loading();case DetailMissing() when missing != null:
 return missing();case DetailLoaded() when loaded != null:
-return loaded(_that.detail,_that.password,_that.notes,_that.totp);case _:
+return loaded(_that.detail,_that.password,_that.notes,_that.totp,_that.fields,_that.history);case _:
   return null;
 
 }
@@ -246,13 +246,29 @@ String toString() {
 
 
 class DetailLoaded implements DetailState {
-  const DetailLoaded({required this.detail, this.password, this.notes, this.totp});
+  const DetailLoaded({required this.detail, this.password, this.notes, this.totp,  Map<String, String> fields = const {},  List<HistoryItem>? history}): _fields = fields,_history = history;
   
 
  final  EntryDetail detail;
  final  String? password;
  final  String? notes;
  final  TotpNow? totp;
+ final  Map<String, String> _fields;
+@JsonKey() Map<String, String> get fields {
+  if (_fields is EqualUnmodifiableMapView) return _fields;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_fields);
+}
+
+ final  List<HistoryItem>? _history;
+ List<HistoryItem>? get history {
+  final value = _history;
+  if (value == null) return null;
+  if (_history is EqualUnmodifiableListView) return _history;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
 
 /// Create a copy of DetailState
 /// with the given fields replaced by the non-null parameter values.
@@ -264,18 +280,18 @@ $DetailLoadedCopyWith<DetailLoaded> get copyWith => _$DetailLoadedCopyWithImpl<D
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is DetailLoaded&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.password, password) || other.password == password)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.totp, totp) || other.totp == totp));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is DetailLoaded&&(identical(other.detail, detail) || other.detail == detail)&&(identical(other.password, password) || other.password == password)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.totp, totp) || other.totp == totp)&&const DeepCollectionEquality().equals(other.fields, _fields)&&const DeepCollectionEquality().equals(other.history, _history));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,detail,password,notes,totp);
+    return Object.hash(runtimeType,detail,password,notes,totp,const DeepCollectionEquality().hash(_fields),const DeepCollectionEquality().hash(_history));
 }
 
 @override
 String toString() {
-    return 'DetailState.loaded(detail: $detail, password: $password, notes: $notes, totp: $totp)';
+    return 'DetailState.loaded(detail: $detail, password: $password, notes: $notes, totp: $totp, fields: $fields, history: $history)';
 }
 
 
@@ -286,7 +302,7 @@ abstract mixin class $DetailLoadedCopyWith<$Res> implements $DetailStateCopyWith
   factory $DetailLoadedCopyWith(DetailLoaded value, $Res Function(DetailLoaded) _then) = _$DetailLoadedCopyWithImpl;
 @useResult
 $Res call({
- EntryDetail detail, String? password, String? notes, TotpNow? totp
+ EntryDetail detail, String? password, String? notes, TotpNow? totp, Map<String, String> fields, List<HistoryItem>? history
 });
 
 
@@ -303,13 +319,15 @@ class _$DetailLoadedCopyWithImpl<$Res>
 
 /// Create a copy of DetailState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? detail = null,Object? password = freezed,Object? notes = freezed,Object? totp = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? detail = null,Object? password = freezed,Object? notes = freezed,Object? totp = freezed,Object? fields = null,Object? history = freezed,}) {
   return _then(DetailLoaded(
 detail: null == detail ? _self.detail : detail // ignore: cast_nullable_to_non_nullable
 as EntryDetail,password: freezed == password ? _self.password : password // ignore: cast_nullable_to_non_nullable
 as String?,notes: freezed == notes ? _self.notes : notes // ignore: cast_nullable_to_non_nullable
 as String?,totp: freezed == totp ? _self.totp : totp // ignore: cast_nullable_to_non_nullable
-as TotpNow?,
+as TotpNow?,fields: null == fields ? _self._fields : fields // ignore: cast_nullable_to_non_nullable
+as Map<String, String>,history: freezed == history ? _self._history : history // ignore: cast_nullable_to_non_nullable
+as List<HistoryItem>?,
   ));
 }
 

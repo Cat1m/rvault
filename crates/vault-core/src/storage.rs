@@ -495,6 +495,15 @@ impl UnlockedVault {
         self.save()
     }
 
+    /// Whether `password` unlocks the header held in memory (so it follows `pull` and `change_password`).
+    pub fn check_password(&self, password: &Secret) -> Result<bool> {
+        match crypto::unwrap_vk(&self.header, password.expose().as_bytes()) {
+            Ok(_) => Ok(true),
+            Err(Error::WrongPasswordOrCorrupted) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     pub fn backup_dir(&self) -> Result<PathBuf> {
         let root = match &self.opts.backup_root {
             Some(r) => r.clone(),
@@ -642,5 +651,39 @@ mod tests {
             UnlockedVault::open(&path, Credential::Password(&pw), DeviceId("d".into()), opts)
                 .unwrap();
         assert_eq!(reopened.vault().entries.len(), 1);
+    }
+
+    fn fresh(password: &str) -> (tempfile::TempDir, UnlockedVault) {
+        let dir = tempfile::tempdir().unwrap();
+        let opts = Options {
+            backup_root: Some(dir.path().join("bk")),
+            mirror_root: Some(dir.path().join("mirror")),
+            ..Default::default()
+        };
+        let vault = UnlockedVault::create(
+            &dir.path().join("vault.rvault"),
+            &Secret::new(password),
+            KdfParams::TEST,
+            DeviceId("d".into()),
+            opts,
+        )
+        .unwrap();
+        (dir, vault)
+    }
+
+    #[test]
+    fn check_password_accepts_current_and_rejects_other() {
+        let (_dir, v) = fresh("right");
+        assert!(v.check_password(&Secret::new("right")).unwrap());
+        assert!(!v.check_password(&Secret::new("wrong")).unwrap());
+        assert!(!v.check_password(&Secret::new("")).unwrap());
+    }
+
+    #[test]
+    fn check_password_follows_a_password_change() {
+        let (_dir, mut v) = fresh("old");
+        v.change_password(&Secret::new("new"), None).unwrap();
+        assert!(!v.check_password(&Secret::new("old")).unwrap());
+        assert!(v.check_password(&Secret::new("new")).unwrap());
     }
 }

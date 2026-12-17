@@ -44,6 +44,8 @@ void stubEntry(
   String? password,
   String? notes,
   TotpNow Function()? totp,
+  List<CustomFieldInput> customFields = const [],
+  List<HistoryItem> history = const [],
 }) {
   when(() => s.detail(id: item.id)).thenAnswer(
     (_) async => EntryDetail(
@@ -51,8 +53,11 @@ void stubEntry(
       hasPassword: password != null,
       hasNotes: notes != null,
       hasTotp: totp != null,
-      customFieldNames: const [],
-      historyCount: 0,
+      customFields: [
+        for (final f in customFields)
+          CustomFieldInfo(name: f.name, hidden: f.hidden),
+      ],
+      historyCount: history.length,
       modifiedAt: 0,
     ),
   );
@@ -65,6 +70,9 @@ void stubEntry(
   if (totp != null) {
     when(() => s.totpNow(id: item.id)).thenAnswer((_) async => totp());
   }
+  when(() => s.revealCustomFields(id: item.id))
+      .thenAnswer((_) async => customFields);
+  when(() => s.passwordHistory(id: item.id)).thenAnswer((_) async => history);
 }
 
 FakeSession fakeSession({
@@ -106,6 +114,8 @@ FakeSession fakeSession({
       .thenAnswer(
         (_) async => const SaveResult(mergedFromDisk: false, entriesChanged: 0),
       );
+  when(() => s.checkPassword(password: any(named: 'password')))
+      .thenAnswer((_) async => true);
   when(() => s.mergeCopy(copy: any(named: 'copy'))).thenAnswer((_) async => 0);
   when(() => s.restoreBackup(path: any(named: 'path')))
       .thenAnswer((_) async {});

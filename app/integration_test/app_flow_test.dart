@@ -87,6 +87,7 @@ class Rig {
         notes: '',
         totpUri: '',
         favorite: false,
+        customFields: const [],
       ),
     );
     await vault.save();

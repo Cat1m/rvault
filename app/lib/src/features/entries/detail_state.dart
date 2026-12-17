@@ -13,5 +13,7 @@ sealed class DetailState with _$DetailState {
     String? password,
     String? notes,
     TotpNow? totp,
+    @Default({}) Map<String, String> fields,
+    List<HistoryItem>? history,
   }) = DetailLoaded;
 }

@@ -79,6 +79,7 @@ void main() {
         notes: '',
         totpUri: '',
         favorite: false,
+        customFields: [],
       ),
     );
     expect(await repository.save(created.session), isNull);

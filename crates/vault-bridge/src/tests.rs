@@ -34,6 +34,7 @@ fn login(title: &str) -> NewEntry {
         notes: "private note".into(),
         totp_uri: "otpauth://totp/x?secret=JBSWY3DPEHPK3PXP".into(),
         favorite: false,
+        custom_fields: Vec::new(),
     }
 }
 
@@ -206,6 +207,7 @@ fn same_as_login(title: &str) -> EntryEdit {
         password: None,
         notes: None,
         totp_uri: None,
+        custom_fields: Vec::new(),
     }
 }
 
@@ -316,4 +318,98 @@ fn a_copy_made_by_the_cli_merges_one_entry_and_a_second_merge_brings_nothing() {
         .collect();
     assert!(titles.contains(&"Test-merge".to_string()), "{titles:?}");
     assert_eq!(v.merge_copy(CLI_COPY.to_vec()).unwrap(), 0);
+}
+
+fn field(name: &str, value: &str, hidden: bool) -> CustomFieldInput {
+    CustomFieldInput {
+        name: name.into(),
+        value: value.into(),
+        hidden,
+    }
+}
+
+#[test]
+fn check_password_tells_right_from_wrong() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut v = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    assert!(v.check_password(PW.into()).unwrap());
+    assert!(!v.check_password("not-the-password".into()).unwrap());
+    v.change_password("another-long-password-1".into()).unwrap();
+    assert!(!v.check_password(PW.into()).unwrap());
+    assert!(v.check_password("another-long-password-1".into()).unwrap());
+}
+
+#[test]
+fn empty_string_in_edit_clears_password_and_totp() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut v = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    let id = v.add_entry(login("Mail")).unwrap();
+    let clear = EntryEdit {
+        password: Some(String::new()),
+        totp_uri: Some(String::new()),
+        ..same_as_login("Mail")
+    };
+    assert!(v.update_entry(id.clone(), clear).unwrap());
+    let d = v.detail(id.clone()).unwrap();
+    assert!(!d.has_password && !d.has_totp && d.has_notes);
+    let history = v.password_history(id).unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].password, "s3cret-pw");
+}
+
+#[test]
+fn custom_fields_round_trip_through_add_and_edit() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut v = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    let id = v
+        .add_entry(NewEntry {
+            custom_fields: vec![field("PIN", "4921", true), field("Site", "acme", false)],
+            ..login("Bank")
+        })
+        .unwrap();
+    let d = v.detail(id.clone()).unwrap();
+    let names: Vec<_> = d
+        .custom_fields
+        .iter()
+        .map(|f| (f.name.as_str(), f.hidden))
+        .collect();
+    assert_eq!(names, [("PIN", true), ("Site", false)]);
+    let revealed = v.reveal_custom_fields(id.clone()).unwrap();
+    assert_eq!(revealed[0].value, "4921");
+    assert_eq!(revealed[1].value, "acme");
+
+    let edit = EntryEdit {
+        custom_fields: vec![field("PIN", "0000", true)],
+        ..same_as_login("Bank")
+    };
+    assert!(v.update_entry(id.clone(), edit).unwrap());
+    let revealed = v.reveal_custom_fields(id).unwrap();
+    assert_eq!(revealed.len(), 1);
+    assert_eq!(revealed[0].value, "0000");
+}
+
+#[test]
+fn duplicate_or_empty_field_names_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut v = create_vault(paths(&dir, "phone"), PW.into(), fast()).unwrap();
+    let dup = NewEntry {
+        custom_fields: vec![field("PIN", "1", true), field("PIN", "2", false)],
+        ..login("Bank")
+    };
+    assert!(matches!(kind(v.add_entry(dup)), ErrorKind::InvalidInput));
+    let blank = NewEntry {
+        custom_fields: vec![field("  ", "1", false)],
+        ..login("Bank")
+    };
+    assert!(matches!(kind(v.add_entry(blank)), ErrorKind::InvalidInput));
+
+    let id = v.add_entry(login("Bank")).unwrap();
+    let edit = EntryEdit {
+        custom_fields: vec![field("", "1", false)],
+        ..same_as_login("Bank")
+    };
+    assert!(matches!(
+        kind(v.update_entry(id, edit)),
+        ErrorKind::InvalidInput
+    ));
 }

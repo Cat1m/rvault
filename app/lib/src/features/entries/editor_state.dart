@@ -2,7 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'editor_state.freezed.dart';
 
-enum EditorError { titleRequired, invalidTotp, saveFailed }
+enum EditorError { titleRequired, invalidTotp, invalidFieldName, saveFailed }
 
 @freezed
 sealed class EditorState with _$EditorState {

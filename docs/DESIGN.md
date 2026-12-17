@@ -523,6 +523,7 @@ Không đọc được Drive vẫn mở được bản cục bộ và báo cho n
 **D.4 Hàng chờ upload (outbox).** Lõi không cho biết "máy này có gì chưa lên Drive", nên app giữ cờ bền `pendingUpload` (SharedPreferences): bật **trước** khi lưu cục bộ, chỉ tắt **sau** khi upload đọc lại đúng. Nhờ vậy upload hỏng (offline, Drive lỗi, app bị kill) được thử lại ở lần mở khoá hoặc lần quay lại app kế tiếp. Cờ cũng bật khi mirror chữa lại entry lúc mở, và khi tạo vault (file Drive rỗng ⇒ điền từ bản cục bộ). Quay lại app mà chưa bị khoá thì `sync`: có thay đổi từ Drive ⇒ lưu cục bộ và tải lại danh sách; có cờ ⇒ upload.
 
 **D.5 Đổi master password.**
+- Hộp thoại hỏi master password hiện tại trước (`check_password` mở lại khoá VK trong header đang giữ trong RAM bằng Argon2, nên mất khoảng 1–1.5 s trên máy yếu). Sai thì dừng ngay, chưa bật cờ `pendingHeader` nào. Kiểm tra này chặn người cầm máy đang mở khoá, không chặn người đã có file và password cũ.
 - Chỉ bọc lại VK bằng khoá mới; **VK không đổi** ⇒ vân tay đã đăng ký vẫn dùng được (plan ghi sai là phải đăng ký lại). Hệ quả bảo mật: ai đã biết password cũ và giữ file cũ vẫn lấy được VK và đọc cả file mới. Đổi password không phải là xoay khoá; xoay VK (re-key) chưa có.
 - Header không có số phiên bản; khi merge, header của Drive thắng nếu máy này không có thay đổi header "chưa lưu". Nếu đổi password lúc không upload được rồi `pull` bản Drive cũ, password sẽ âm thầm quay về cũ (không mất dữ liệu). Cách giảm thiểu: app **từ chối đổi khi không đọc được Drive**; sau khi đổi chỉ upload, không `pull` lại; nếu upload lỗi thì cờ `pendingHeader` bật và mọi lần thử lại dùng `merge_copy` (chỉ lấy nội dung, giữ header). Khe hở còn lại hẹp: máy khác sửa header cùng lúc. Sửa tận gốc cần bộ đếm thế hệ trong header (đổi format ⇒ tăng `format_version` + migration), chưa làm.
 
@@ -533,7 +534,7 @@ Không đọc được Drive vẫn mở được bản cục bộ và báo cho n
 - Clipboard xoá **thẳng** khi hết giờ (không kiểm tra nội dung), kể cả lúc app ở nền, vì để password nằm lại nguy hiểm hơn xoá nhầm. Process bị Android kill trước giờ hẹn thì không xoá được.
 - Chuỗi Dart không xoá khỏi RAM được (10.1); app chỉ giữ bí mật trong state khi người dùng bấm hiện.
 - Chỉ đồng bộ lúc mở khoá, lúc quay lại app và lúc lưu; chưa đồng bộ khi app đóng (cần WorkManager) hay định kỳ khi app mở lâu.
-- Đổi password không xoá được password/TOTP của entry có sẵn trong UI (để trống = giữ nguyên); chưa có lịch sử password và sửa custom field trong UI.
+- Xoá password/TOTP của entry có sẵn bằng nút xoá cạnh field (để trống vẫn là giữ nguyên); password bị xoá vào lịch sử. Lịch sử password xem ở trang chi tiết. Custom field xem và sửa được (tên không rỗng, không trùng; field ẩn che chữ). Chưa có: sắp xếp lại custom field, TOTP ở dạng nhập tay (chỉ nhận link otpauth).
 - Quyền SAF dạng persistable có hạn mức hệ thống; mỗi file chọn thêm (gộp file khác) tốn một chỗ.
 - Mất quyền file (xoá dữ liệu Drive, đăng xuất) ⇒ banner và nút chọn lại file; dữ liệu vẫn còn trong bản cục bộ.
 

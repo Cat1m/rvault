@@ -380,4 +380,46 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get dismiss => 'Đóng';
+
+  @override
+  String get clearField => 'Xóa';
+
+  @override
+  String get undoClear => 'Hoàn tác';
+
+  @override
+  String get clearedOnSave => 'Sẽ xóa khi lưu';
+
+  @override
+  String get customFields => 'Trường tùy chỉnh';
+
+  @override
+  String get addField => 'Thêm trường';
+
+  @override
+  String get fieldName => 'Tên trường';
+
+  @override
+  String get fieldValue => 'Giá trị';
+
+  @override
+  String get hideValue => 'Ẩn giá trị';
+
+  @override
+  String get removeField => 'Xóa trường';
+
+  @override
+  String get invalidFieldName =>
+      'Mỗi trường cần một tên và không được trùng tên';
+
+  @override
+  String passwordHistory(int n) {
+    return 'Lịch sử password ($n)';
+  }
+
+  @override
+  String get currentPassword => 'Master password hiện tại';
+
+  @override
+  String get currentPasswordWrong => 'Master password hiện tại không đúng';
 }

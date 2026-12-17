@@ -82,8 +82,13 @@ void main() {
     Future<void> submit(
       WidgetTester tester,
       String first,
-      String second,
-    ) async {
+      String second, {
+      String current = 'current-pw',
+    }) async {
+      await tester.enterText(
+        find.byKey(const Key('current-password')),
+        current,
+      );
       await tester.enterText(find.byKey(const Key('new-password')), first);
       await tester.enterText(find.byKey(const Key('repeat-password')), second);
       await tester.tap(find.byKey(const Key('confirm-password')));
@@ -116,6 +121,41 @@ void main() {
       verify(() => app.repository.changePassword(any(), 'long-enough-one'))
           .called(1);
       expect(find.text('Đã đổi master password'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a wrong current password keeps the dialog and changes nothing',
+      (tester) async {
+        when(() => app.vault.checkPassword(password: 'guess'))
+            .thenAnswer((_) async => false);
+        await openDialog(tester);
+
+        await submit(
+          tester,
+          'long-enough-one',
+          'long-enough-one',
+          current: 'guess',
+        );
+
+        expect(
+          find.text('Master password hiện tại không đúng'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('confirm-password')), findsOneWidget);
+        verifyNever(() => app.repository.changePassword(any(), any()));
+      },
+    );
+
+    testWidgets('the current password is checked only after the cheap checks', (
+      tester,
+    ) async {
+      await openDialog(tester);
+
+      await submit(tester, 'long-enough-one', 'long-enough-two');
+
+      verifyNever(
+        () => app.vault.checkPassword(password: any(named: 'password')),
+      );
     });
 
     testWidgets('without Drive it says a connection is needed', (tester) async {

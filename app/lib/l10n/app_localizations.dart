@@ -775,6 +775,84 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đóng'**
   String get dismiss;
+
+  /// No description provided for @clearField.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa'**
+  String get clearField;
+
+  /// No description provided for @undoClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tác'**
+  String get undoClear;
+
+  /// No description provided for @clearedOnSave.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sẽ xóa khi lưu'**
+  String get clearedOnSave;
+
+  /// No description provided for @customFields.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trường tùy chỉnh'**
+  String get customFields;
+
+  /// No description provided for @addField.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm trường'**
+  String get addField;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên trường'**
+  String get fieldName;
+
+  /// No description provided for @fieldValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá trị'**
+  String get fieldValue;
+
+  /// No description provided for @hideValue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ẩn giá trị'**
+  String get hideValue;
+
+  /// No description provided for @removeField.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xóa trường'**
+  String get removeField;
+
+  /// No description provided for @invalidFieldName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mỗi trường cần một tên và không được trùng tên'**
+  String get invalidFieldName;
+
+  /// No description provided for @passwordHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử password ({n})'**
+  String passwordHistory(int n);
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Master password hiện tại'**
+  String get currentPassword;
+
+  /// No description provided for @currentPasswordWrong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Master password hiện tại không đúng'**
+  String get currentPasswordWrong;
 }
 
 class _AppLocalizationsDelegate

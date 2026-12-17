@@ -103,6 +103,12 @@ class SessionCubit extends Cubit<SessionState> {
     _report(await repository.save(current.session));
   }
 
+  Future<bool> checkPassword(String password) async {
+    final current = state;
+    if (current is! SessionUnlocked) return false;
+    return current.session.checkPassword(password: password);
+  }
+
   Future<CloudProblem?> changePassword(String newPassword) async {
     final current = state;
     if (current is! SessionUnlocked) return null;

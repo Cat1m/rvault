@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../core/bridge/vault_gateway.dart';
+import '../../rust/api/types.dart';
 import '../../rust/api/vault.dart';
 import '../generator/generator_sheet.dart';
 import '../generator/strength_meter.dart';
@@ -43,10 +44,16 @@ class _EditorPageState extends State<EditorPage> {
   final _tags = TextEditingController();
   final _notes = TextEditingController();
   final _totp = TextEditingController();
+  final _scroll = ScrollController();
   bool _favorite = false;
   bool _secureNote = false;
   bool _showPassword = false;
   bool _ready = true;
+  bool _hasPassword = false;
+  bool _hasTotp = false;
+  bool _clearPassword = false;
+  bool _clearTotp = false;
+  final List<_FieldRow> _rows = [];
 
   List<TextEditingController> get _controllers => [
     _title,
@@ -81,8 +88,24 @@ class _EditorPageState extends State<EditorPage> {
       _notes.text = form.notes;
       _favorite = form.favorite;
       _secureNote = form.isSecureNote;
+      _hasPassword = form.hasPassword;
+      _hasTotp = form.hasTotp;
+      for (final field in form.customFields) {
+        _rows.add(_newRow(field.name, field.value, field.hidden));
+      }
       _ready = true;
     });
+  }
+
+  _FieldRow _newRow([
+    String name = '',
+    String value = '',
+    bool hidden = false,
+  ]) {
+    final row = _FieldRow(name, value, hidden);
+    row.name.addListener(widget.session.touch);
+    row.value.addListener(widget.session.touch);
+    return row;
   }
 
   @override
@@ -90,6 +113,10 @@ class _EditorPageState extends State<EditorPage> {
     for (final c in _controllers) {
       c.dispose();
     }
+    for (final row in _rows) {
+      row.dispose();
+    }
+    _scroll.dispose();
     _cubit.close();
     super.dispose();
   }
@@ -114,12 +141,33 @@ class _EditorPageState extends State<EditorPage> {
       totpUri: _totp.text,
       favorite: _favorite,
       isSecureNote: _secureNote,
+      clearPassword: _clearPassword,
+      clearTotp: _clearTotp,
+      customFields: [
+        for (final row in _rows)
+          CustomFieldInput(
+            name: row.name.text,
+            value: row.value.text,
+            hidden: row.hidden,
+          ),
+      ],
     ),
   );
+
+  void _toggleClearPassword() => setState(() {
+    _clearPassword = !_clearPassword;
+    if (_clearPassword) _password.clear();
+  });
+
+  void _toggleClearTotp() => setState(() {
+    _clearTotp = !_clearTotp;
+    if (_clearTotp) _totp.clear();
+  });
 
   String _message(AppLocalizations l10n, EditorError error) => switch (error) {
     EditorError.titleRequired => l10n.titleRequired,
     EditorError.invalidTotp => l10n.invalidTotp,
+    EditorError.invalidFieldName => l10n.invalidFieldName,
     EditorError.saveFailed => l10n.saveFailed,
   };
 
@@ -131,6 +179,13 @@ class _EditorPageState extends State<EditorPage> {
       bloc: _cubit,
       listener: (context, state) {
         if (state is EditorSaved) context.pop();
+        if (state is EditorFailed && _scroll.hasClients) {
+          _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+          );
+        }
       },
       builder: (context, state) => Scaffold(
         appBar: AppBar(
@@ -148,6 +203,7 @@ class _EditorPageState extends State<EditorPage> {
             : AbsorbPointer(
                 absorbing: state is EditorSaving,
                 child: ListView(
+                  controller: _scroll,
                   padding: const EdgeInsets.all(16),
                   children: [
                     if (state is EditorSaving) const LinearProgressIndicator(),
@@ -172,26 +228,41 @@ class _EditorPageState extends State<EditorPage> {
                       _password,
                       l10n.password,
                       obscure: !_showPassword,
-                      helper: editing ? l10n.keepIfEmpty : null,
+                      readOnly: _clearPassword,
+                      helper: _clearPassword
+                          ? l10n.clearedOnSave
+                          : editing
+                          ? l10n.keepIfEmpty
+                          : null,
                       suffix: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(
-                            icon: Icon(
-                              _showPassword
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
+                          if (!_clearPassword) ...[
+                            IconButton(
+                              icon: Icon(
+                                _showPassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
+                              tooltip: _showPassword ? l10n.hide : l10n.show,
+                              onPressed: () => setState(
+                                () => _showPassword = !_showPassword,
+                              ),
                             ),
-                            tooltip: _showPassword ? l10n.hide : l10n.show,
-                            onPressed: () =>
-                                setState(() => _showPassword = !_showPassword),
-                          ),
-                          IconButton(
-                            key: const Key('generate-password'),
-                            icon: const Icon(Icons.casino),
-                            tooltip: l10n.generatePassword,
-                            onPressed: _generate,
-                          ),
+                            IconButton(
+                              key: const Key('generate-password'),
+                              icon: const Icon(Icons.casino),
+                              tooltip: l10n.generatePassword,
+                              onPressed: _generate,
+                            ),
+                          ],
+                          if (editing && _hasPassword)
+                            _clearButton(
+                              l10n,
+                              const Key('clear-password'),
+                              _clearPassword,
+                              _toggleClearPassword,
+                            ),
                         ],
                       ),
                     ),
@@ -220,8 +291,22 @@ class _EditorPageState extends State<EditorPage> {
                       const Key('field-totp'),
                       _totp,
                       l10n.totpLink,
-                      helper: editing ? l10n.keepIfEmpty : null,
+                      readOnly: _clearTotp,
+                      helper: _clearTotp
+                          ? l10n.clearedOnSave
+                          : editing
+                          ? l10n.keepIfEmpty
+                          : null,
+                      suffix: editing && _hasTotp
+                          ? _clearButton(
+                              l10n,
+                              const Key('clear-totp'),
+                              _clearTotp,
+                              _toggleClearTotp,
+                            )
+                          : null,
                     ),
+                    ..._fieldSection(l10n),
                     SwitchListTile(
                       title: Text(l10n.favorite),
                       value: _favorite,
@@ -248,11 +333,13 @@ class _EditorPageState extends State<EditorPage> {
     int lines = 1,
     String? helper,
     Widget? suffix,
+    bool readOnly = false,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
       key: key,
       controller: controller,
+      readOnly: readOnly,
       obscureText: obscure,
       autocorrect: !obscure && lines == 1 ? false : true,
       enableSuggestions: !obscure,
@@ -266,4 +353,80 @@ class _EditorPageState extends State<EditorPage> {
       ),
     ),
   );
+
+  Widget _clearButton(
+    AppLocalizations l10n,
+    Key key,
+    bool cleared,
+    VoidCallback onPressed,
+  ) => IconButton(
+    key: key,
+    icon: Icon(cleared ? Icons.undo : Icons.delete_outline),
+    tooltip: cleared ? l10n.undoClear : l10n.clearField,
+    onPressed: onPressed,
+  );
+
+  List<Widget> _fieldSection(AppLocalizations l10n) => [
+    Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      child: Text(
+        l10n.customFields,
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+    ),
+    for (final (i, row) in _rows.indexed)
+      Column(
+        key: ObjectKey(row),
+        children: [
+          _field(
+            Key('field-name-$i'),
+            row.name,
+            l10n.fieldName,
+            suffix: IconButton(
+              key: Key('remove-field-$i'),
+              icon: const Icon(Icons.close),
+              tooltip: l10n.removeField,
+              onPressed: () => setState(() => _rows.removeAt(i).dispose()),
+            ),
+          ),
+          _field(
+            Key('field-value-$i'),
+            row.value,
+            l10n.fieldValue,
+            obscure: row.hidden,
+          ),
+          SwitchListTile(
+            key: Key('field-hidden-$i'),
+            dense: true,
+            title: Text(l10n.hideValue),
+            value: row.hidden,
+            onChanged: (v) => setState(() => row.hidden = v),
+          ),
+        ],
+      ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        key: const Key('add-field'),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.addField),
+        onPressed: () => setState(() => _rows.add(_newRow())),
+      ),
+    ),
+  ];
+}
+
+class _FieldRow {
+  _FieldRow(String name, String value, this.hidden)
+    : name = TextEditingController(text: name),
+      value = TextEditingController(text: value);
+
+  final TextEditingController name;
+  final TextEditingController value;
+  bool hidden;
+
+  void dispose() {
+    name.dispose();
+    value.dispose();
+  }
 }

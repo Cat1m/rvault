@@ -77,7 +77,10 @@ class _SettingsPageState extends State<SettingsPage> {
     final l10n = AppLocalizations.of(context);
     final password = await showDialog<String>(
       context: context,
-      builder: (_) => _PasswordDialog(gateway: widget.gateway),
+      builder: (_) => _PasswordDialog(
+        gateway: widget.gateway,
+        check: widget.session.checkPassword,
+      ),
     );
     if (password == null || !mounted) return;
     setState(() => _busy = true);
@@ -245,21 +248,25 @@ class _Section extends StatelessWidget {
 }
 
 class _PasswordDialog extends StatefulWidget {
-  const _PasswordDialog({required this.gateway});
+  const _PasswordDialog({required this.gateway, required this.check});
 
   final VaultGateway gateway;
+  final Future<bool> Function(String) check;
 
   @override
   State<_PasswordDialog> createState() => _PasswordDialogState();
 }
 
 class _PasswordDialogState extends State<_PasswordDialog> {
+  final _current = TextEditingController();
   final _new = TextEditingController();
   final _repeat = TextEditingController();
   String? _problem;
+  bool _checking = false;
 
   @override
   void dispose() {
+    _current.dispose();
     _new.dispose();
     _repeat.dispose();
     super.dispose();
@@ -277,6 +284,19 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       setState(() => _problem = l10n.passwordTooWeak);
       return;
     }
+    setState(() {
+      _problem = null;
+      _checking = true;
+    });
+    final correct = await widget.check(_current.text);
+    if (!mounted) return;
+    if (!correct) {
+      setState(() {
+        _checking = false;
+        _problem = l10n.currentPasswordWrong;
+      });
+      return;
+    }
     Navigator.pop(context, password);
   }
 
@@ -288,6 +308,15 @@ class _PasswordDialogState extends State<_PasswordDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_checking) const LinearProgressIndicator(),
+          TextField(
+            key: const Key('current-password'),
+            controller: _current,
+            obscureText: true,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(labelText: l10n.currentPassword),
+          ),
           TextField(
             key: const Key('new-password'),
             controller: _new,
@@ -321,7 +350,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         ),
         TextButton(
           key: const Key('confirm-password'),
-          onPressed: () => _confirm(l10n),
+          onPressed: _checking ? null : () => _confirm(l10n),
           child: Text(l10n.changePassword),
         ),
       ],

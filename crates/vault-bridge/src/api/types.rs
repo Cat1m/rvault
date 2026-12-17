@@ -37,12 +37,23 @@ pub struct EntryItem {
     pub is_secure_note: bool,
 }
 
+pub struct CustomFieldInfo {
+    pub name: String,
+    pub hidden: bool,
+}
+
+pub struct CustomFieldInput {
+    pub name: String,
+    pub value: String,
+    pub hidden: bool,
+}
+
 pub struct EntryDetail {
     pub item: EntryItem,
     pub has_password: bool,
     pub has_notes: bool,
     pub has_totp: bool,
-    pub custom_field_names: Vec<String>,
+    pub custom_fields: Vec<CustomFieldInfo>,
     pub history_count: u32,
     pub modified_at: i64,
 }
@@ -57,6 +68,7 @@ pub struct NewEntry {
     pub notes: String,
     pub totp_uri: String,
     pub favorite: bool,
+    pub custom_fields: Vec<CustomFieldInput>,
 }
 
 pub struct HistoryItem {
@@ -107,4 +119,5 @@ pub struct EntryEdit {
     pub password: Option<String>,
     pub notes: Option<String>,
     pub totp_uri: Option<String>,
+    pub custom_fields: Vec<CustomFieldInput>,
 }

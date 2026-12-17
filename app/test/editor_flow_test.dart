@@ -23,6 +23,7 @@ void main() {
         notes: '',
         totpUri: '',
         favorite: false,
+        customFields: [],
       ),
     );
     registerFallbackValue(
@@ -32,6 +33,7 @@ void main() {
         urls: [],
         tags: [],
         favorite: false,
+        customFields: [],
       ),
     );
   });
@@ -204,4 +206,152 @@ void main() {
       expect(find.textContaining('Chưa đọc được Drive'), findsOneWidget);
     },
   );
+
+  Future<void> openEdit(WidgetTester tester) async {
+    await app.pump(tester);
+    await app.unlock(tester);
+    await tester.tap(find.text('Mail'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit-entry')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> reveal(WidgetTester tester, Finder finder) =>
+      tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
+  EntryEdit sentEdit() =>
+      verify(
+            () => app.vault.updateEntry(
+              id: '1',
+              edit: captureAny(named: 'edit'),
+            ),
+          ).captured.single
+          as EntryEdit;
+
+  testWidgets('the clear button removes the password on save', (tester) async {
+    await openEdit(tester);
+
+    await tester.tap(find.byKey(const Key('clear-password')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sẽ xóa khi lưu'), findsOneWidget);
+    await save(tester);
+
+    expect(sentEdit().password, '');
+  });
+
+  testWidgets('pressing clear twice undoes it', (tester) async {
+    await openEdit(tester);
+
+    await tester.tap(find.byKey(const Key('clear-password')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('clear-password')));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    expect(sentEdit().password, isNull);
+  });
+
+  testWidgets('there is nothing to clear on a new entry or a missing secret', (
+    tester,
+  ) async {
+    await openEditor(tester);
+
+    expect(find.byKey(const Key('clear-password')), findsNothing);
+    expect(find.byKey(const Key('clear-totp')), findsNothing);
+  });
+
+  testWidgets('the clear button for TOTP only shows when there is one', (
+    tester,
+  ) async {
+    await openEdit(tester);
+
+    expect(find.byKey(const Key('clear-password')), findsOneWidget);
+    expect(find.byKey(const Key('clear-totp')), findsNothing);
+  });
+
+  testWidgets('a custom field is added and sent with the entry', (
+    tester,
+  ) async {
+    await openEditor(tester);
+
+    await tester.enterText(find.byKey(const Key('field-title')), 'Bank');
+    await reveal(tester, find.byKey(const Key('add-field')));
+    await tester.tap(find.byKey(const Key('add-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field-name-0')), 'PIN');
+    await tester.enterText(find.byKey(const Key('field-value-0')), '4921');
+    await reveal(tester, find.byKey(const Key('field-hidden-0')));
+    await tester.tap(find.byKey(const Key('field-hidden-0')));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final entry =
+        verify(() => app.vault.addEntry(entry: captureAny(named: 'entry')))
+                .captured
+                .single
+            as NewEntry;
+    expect(entry.customFields.single.name, 'PIN');
+    expect(entry.customFields.single.value, '4921');
+    expect(entry.customFields.single.hidden, isTrue);
+  });
+
+  testWidgets('existing custom fields are filled in and can be removed', (
+    tester,
+  ) async {
+    stubEntry(
+      app.vault,
+      mail,
+      password: 's3cret-pw',
+      customFields: const [
+        CustomFieldInput(name: 'PIN', value: '4921', hidden: true),
+        CustomFieldInput(name: 'Site', value: 'acme', hidden: false),
+      ],
+    );
+    await openEdit(tester);
+    await reveal(tester, find.byKey(const Key('field-value-1')));
+
+    String text(String key) =>
+        tester.widget<TextField>(find.byKey(Key(key))).controller!.text;
+    expect(text('field-name-0'), 'PIN');
+    expect(text('field-value-1'), 'acme');
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const Key('field-value-0')))
+          .obscureText,
+      isTrue,
+    );
+
+    await reveal(tester, find.byKey(const Key('remove-field-0')));
+    await tester.tap(find.byKey(const Key('remove-field-0')));
+    await tester.pumpAndSettle();
+    await save(tester);
+
+    final fields = sentEdit().customFields;
+    expect(fields.map((f) => f.name), ['Site']);
+  });
+
+  testWidgets('a field with a duplicate name shows why and saves nothing', (
+    tester,
+  ) async {
+    await openEditor(tester);
+    await tester.enterText(find.byKey(const Key('field-title')), 'Bank');
+    for (var i = 0; i < 2; i++) {
+      await reveal(tester, find.byKey(const Key('add-field')));
+      await tester.tap(find.byKey(const Key('add-field')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(Key('field-name-$i')), 'PIN');
+    }
+
+    await save(tester);
+
+    expect(
+      find.text('Mỗi trường cần một tên và không được trùng tên'),
+      findsOneWidget,
+    );
+    verifyNever(() => app.vault.addEntry(entry: any(named: 'entry')));
+  });
 }

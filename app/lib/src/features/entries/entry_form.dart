@@ -1,3 +1,5 @@
+import '../../rust/api/types.dart';
+
 class EntryForm {
   const EntryForm({
     this.title = '',
@@ -9,6 +11,11 @@ class EntryForm {
     this.totpUri = '',
     this.favorite = false,
     this.isSecureNote = false,
+    this.hasPassword = false,
+    this.hasTotp = false,
+    this.clearPassword = false,
+    this.clearTotp = false,
+    this.customFields = const [],
   });
 
   final String title;
@@ -20,4 +27,9 @@ class EntryForm {
   final String totpUri;
   final bool favorite;
   final bool isSecureNote;
+  final bool hasPassword;
+  final bool hasTotp;
+  final bool clearPassword;
+  final bool clearTotp;
+  final List<CustomFieldInput> customFields;
 }

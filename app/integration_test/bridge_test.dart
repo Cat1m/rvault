@@ -37,6 +37,7 @@ void main() {
           notes: '',
           totpUri: '',
           favorite: false,
+          customFields: [],
         ),
       );
       await session.save();
@@ -48,6 +49,7 @@ void main() {
         urls: [],
         tags: [],
         favorite: false,
+        customFields: [],
       );
       expect(await session.updateEntry(id: id, edit: same), isFalse);
 
